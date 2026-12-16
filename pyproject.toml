@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "combine-harvester-failures"
+version = "0.1.0"
+description = "What stops a combine mid-harvest: a synthetic combine fleet on real weather and harvest calendars, with known truth, scoring prediction and causal methods."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Rodrigo Hermont Ozon" }]
+dependencies = [
+  "numpy>=1.26", "pandas>=2.1", "scipy>=1.11", "statsmodels>=0.14", "scikit-learn>=1.4",
+  "lifelines>=0.27", "lightgbm>=4", "shap>=0.44", "econml>=0.15", "linearmodels>=5",
+  "duckdb>=1", "pyarrow>=14", "pandera>=0.18", "pyyaml>=6", "joblib>=1.3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+include = ["rotor*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["slow: long-running tests skipped in CI (run with -m slow)"]
+addopts = "-m 'not slow'"

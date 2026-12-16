@@ -1,0 +1,16 @@
+# Harvest windows (MM-DD) per municipality and crop, read from CONAB "Progresso de Safra"
+# weekly tables for the 2024/25 crop year (state level): first week above about 1-3 percent
+# harvested to the week at or above 95 percent. See public/SOURCES.md.
+harvest:
+  sorriso:      # Mato Grosso
+    soy:  [["01-15", "04-20"]]
+    corn: [["06-01", "08-25"]]   # second-crop (safrinha) corn
+  rio_verde:    # Goias
+    soy:  [["01-25", "04-20"]]
+    corn: [["06-15", "09-10"]]   # second-crop corn
+  cascavel:     # Parana
+    soy:  [["01-10", "04-20"]]
+    corn: [["06-01", "09-15"]]   # second-crop corn
+  cruz_alta:    # Rio Grande do Sul
+    soy:  [["03-01", "05-15"]]
+    corn: [["01-10", "04-20"]]   # first-crop corn

@@ -165,7 +165,8 @@ def fit_gmodels(df: pd.DataFrame, spec: GSpec) -> GModels:
     L = cols[spec.state]
     bl = np.linalg.lstsq(Xs, L, rcond=None)[0]
     resid = L - Xs @ bl
-    return GModels(spec, by, bl, resid, spec.outcome_family, columns=[mu, sd])
+    return GModels(spec, by, bl, resid, spec.outcome_family, columns=[mu, sd],
+                   state_range=(float(L.min()), float(L.max())))
 
 
 @dataclass
@@ -208,7 +209,7 @@ def g_simulate(df: pd.DataFrame, models: GModels, policy: Callable[[dict], np.nd
         y_mu = _predict(X, models.beta_y, models.family)
         total += y_mu.sum()
         count += len(rows)
-        L = X @ models.beta_l + rng.choice(models.resid_l, size=len(rows))
+        L = np.clip(X @ models.beta_l + rng.choice(models.resid_l, size=len(rows)), *models.state_range)
         draws = {spec.state: L, spec.treatment: A}
         if spec.outcome in prev:
             draws[spec.outcome] = (rng.random(len(rows)) < y_mu).astype(float) if models.family == "logit" \

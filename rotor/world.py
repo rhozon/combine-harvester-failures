@@ -314,7 +314,7 @@ def simulate(cfg: WorldConfig, seed: int, policy=None, n_machines: int | None = 
             slip = SN.belt_slip(ratio, ld, normal(seed, S.SENSOR, m, d, j * 4 + 1), psn)
             gm = SN.grain_moisture(straw, soy[i], days_into[i], normal(seed, S.SENSOR, m, d, j * 4 + 2), psn)
             rdev = rpm[i] - rpm_rec[cc[i]]
-            h = M.plug_hazard(ratio, ld, straw, gs[i], rdev, axial[i], skill[i], P["plug"],
+            h = M.plug_hazard(feed / cap[i], ratio, ld, straw, gs[i], rdev, axial[i], skill[i], P["plug"],
                               pop["skill_direct_plug"])
             plug = uniform(seed, S.PLUG, m, d, j) < -np.expm1(-h)
             area = M.area_ha(speed, width[i], 1.0 / 6.0)

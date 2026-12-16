@@ -46,17 +46,22 @@ base:
   density_sd: 0.08                # window-to-window crop density noise
   load: {decay: 0.6, thresh: 0.85}
   plug:
-    form: "exp"                   # scenario e switches to "threshold"
-    h0: 0.0022
-    ratio_coef: 4.0
+    form: "loglinear"             # scenario e switches to "threshold" (outside the models' form)
+    h0: 0.0036
+    ratio_coef: 4.0               # per unit of feed over nominal capacity
     ratio_ref: 0.8
-    load_coef: 1.5
+    wet_ref: 15.0                 # straw moisture (%) where wet straw starts to add risk
+    wet_span: 15.0                # points above wet_ref that still add risk
+    wet_coef_axial: 0.064         # log risk per straw point
+    wet_coef_tangential: 0.112
+    green_coef: 1.1               # log risk per unit of green stem share
+    load_coef: 1.5                # threshold form only
     combo_ratio: 0.9
     combo_straw: 22.0
     combo_green: 0.2
     combo_mult: 3.0
     rpm_coef: 0.004
-    tangential_wet_mult: 1.3
+    tangential_wet_mult: 1.3      # threshold form only
     tangential_wet_straw: 22.0
     downtime_min: [20.0, 60.0]
     break_prob: 0.10

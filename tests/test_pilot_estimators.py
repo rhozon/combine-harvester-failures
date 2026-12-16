@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from rotor.causal import GSpec, dag_adjusted, fit_gmodels, g_contrast, naive
+from rotor.causal import GSpec, dag_adjusted, fit_gmodels, g_contrast, g_simulate, naive
 
 
 def toy_panel(n=20000, seed=3):
@@ -39,3 +39,28 @@ def test_naive_and_point_adjustment_miss_on_toy():
     c2 = dag_adjusted(df, "Y", "A", ["L_lag", "X"], levels=(1.0, 0.0), scale=1.0, cluster="id")
     assert abs(c2.value - 0.20) < 0.03          # blocks the path through L: short-term effect only
     assert abs(c1.value - 0.30) > 0.05
+
+
+def test_simulated_state_stays_inside_the_observed_range():
+    """A state model with a positive square on its own lag explodes over long sequences unless the simulated
+    state is kept inside the range seen in the data (as the R package gfoRmula does)."""
+    rng = np.random.default_rng(5)
+    n, K = 500, 40
+    L_prev = rng.normal(size=n)
+    rows = []
+    for k in range(K):
+        A = (L_prev + rng.normal(size=n) > 0).astype(float)
+        L = 0.5 * L_prev + 0.3 * A + rng.normal(scale=0.5, size=n)
+        Y = 0.2 * A + 0.3 * L_prev + rng.normal(scale=0.5, size=n)
+        rows.append(pd.DataFrame({"id": np.arange(n), "k": k, "A": A, "X": rng.normal(size=n), "Y": Y, "L": L,
+                                  "L_lag": L_prev}))
+        L_prev = L
+    df = pd.concat(rows, ignore_index=True)
+    spec = GSpec(seq_id="id", order="k", treatment="A", state="L", outcome="Y", outcome_family="gaussian",
+                 covariates=["X"], squares=["L_lag"], lag_cols={"L_lag": "L"}, cluster="id")
+    m = fit_gmodels(df, spec)
+    m.beta_l[-1] = 5.0                                   # explosive: L_k grows with L_{k-1}^2
+    with np.errstate(over="raise", invalid="raise"):
+        y = g_simulate(df, m, lambda st: np.ones(st["n"]), seed=0)
+    bound = 0.2 + 0.3 * np.abs(df.L).max() + 1.0
+    assert np.isfinite(y) and abs(y) < bound

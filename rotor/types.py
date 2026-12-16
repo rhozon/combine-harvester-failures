@@ -32,3 +32,4 @@ class GModels:
     resid_l: np.ndarray
     family: str
     columns: list = field(default_factory=list)
+    state_range: tuple = (float("-inf"), float("inf"))   # simulated state is kept inside it

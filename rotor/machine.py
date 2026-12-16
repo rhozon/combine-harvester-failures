@@ -16,17 +16,27 @@ def next_load(load, ratio, p):
     return p["decay"] * load + np.maximum(ratio - p["thresh"], 0.0)
 
 
-def plug_hazard(ratio, load, straw, green, rpm_dev, axial, skill, p, skill_direct=0.0):
-    """Plugging hazard per 10-minute window (expected events)."""
+def plug_hazard(ratio_nom, ratio_eff, load, straw, green, rpm_dev, axial, skill, p, skill_direct=0.0):
+    """Plugging hazard per 10-minute window (expected events).
+
+    "loglinear": log risk is additive in the feed over nominal capacity, straw moisture (bounded) and green
+    stem, so wet straw raises the risk by the same factor at any feed.
+    "threshold": risk steps with the feed over effective capacity and grows with built-up material, up to a
+    ceiling; wet straw acts through the lost capacity."""
     if p["form"] == "threshold":
+        ratio = ratio_eff
         base = np.where(ratio < 0.95, 0.6, np.where(ratio < 1.15, 2.5, 6.0)) * p["h0"]
         base = base * np.minimum(1.0 + p["load_coef"] * load, 2.5)
+        base = base * np.where((~axial) & (straw > p["tangential_wet_straw"]), p["tangential_wet_mult"], 1.0)
     else:
-        base = p["h0"] * np.exp(p["ratio_coef"] * (ratio - p["ratio_ref"])) * (1.0 + p["load_coef"] * load)
+        ratio = ratio_nom
+        wet_coef = np.where(axial, p["wet_coef_axial"], p["wet_coef_tangential"])
+        wet = np.clip(straw - p["wet_ref"], 0.0, p["wet_span"])
+        base = p["h0"] * np.exp(p["ratio_coef"] * (ratio - p["ratio_ref"]) + wet_coef * wet
+                                + p["green_coef"] * green)
     combo = (ratio > p["combo_ratio"]) & (straw > p["combo_straw"]) & (green > p["combo_green"])
     h = base * np.where(combo, p["combo_mult"], 1.0)
     h = h * np.exp(-p["rpm_coef"] * rpm_dev)
-    h = h * np.where((~axial) & (straw > p["tangential_wet_straw"]), p["tangential_wet_mult"], 1.0)
     return h * np.exp(skill_direct * -skill)
 
 

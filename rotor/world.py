@@ -221,7 +221,7 @@ def simulate(cfg: WorldConfig, seed: int, policy=None, n_machines: int | None = 
         "ground_speed", "rotor_rpm", "concave_mm", "fan_rpm", "rotor_pressure", "belt_slip",
         "grain_moisture", "rain_forecast", "area_ha", "plug", "after_downtime", "straw_moisture",
         "green_stem", "skill", "capacity_eff", "ratio_eff", "load", "loss_sc", "mog_ratio",
-        "yield_sc_ha", "days_into_window", "header_width")}
+        "yield_sc_ha", "days_into_window", "header_width", "rh_day", "tmax", "tmin", "rain_mm", "rain_prev", "wind")}
     ev: dict[str, list] = {k: [] for k in ("machine_id", "d", "slot", "kind", "downtime_h")}
     season_ids = {s: i for i, s in enumerate(P["seasons"])}
 
@@ -328,7 +328,8 @@ def simulate(cfg: WorldConfig, seed: int, policy=None, n_machines: int | None = 
                          ("green_stem", gs[i]), ("skill", skill[i]), ("capacity_eff", cap_e),
                          ("ratio_eff", ratio), ("load", ld), ("loss_sc", loss), ("mog_ratio", mog[i]),
                          ("yield_sc_ha", yld[i]), ("days_into_window", days_into[i]),
-                         ("header_width", width[i])):
+                         ("header_width", width[i]), ("rh_day", rh[i]), ("tmax", tmax[i]),
+                         ("tmin", tmin[i]), ("rain_mm", rain[i]), ("rain_prev", rain_prev[i]), ("wind", wind[i])):
                 rec[k].append(v)
             rec["d"].append(np.full(len(i), d, np.int32))
             rec["slot"].append(np.full(len(i), j, np.int16))
@@ -386,6 +387,12 @@ def _assemble(machines, rec, ev, dates, season_lab, slot_hours, cfg, seed) -> Wo
         "header_width": _cat(rec["header_width"]).astype(f32),
         "yield_sc_ha": _cat(rec["yield_sc_ha"]).astype(f32),
         "days_into_window": _cat(rec["days_into_window"], np.int64).astype(np.int16),
+        "rh_day": _cat(rec["rh_day"]).astype(f32),
+        "tmax": _cat(rec["tmax"]).astype(f32),
+        "tmin": _cat(rec["tmin"]).astype(f32),
+        "rain_mm": _cat(rec["rain_mm"]).astype(f32),
+        "rain_prev": _cat(rec["rain_prev"]).astype(f32),
+        "wind": _cat(rec["wind"]).astype(f32),
         "throughput_target": _cat(rec["throughput_target"]).astype(f32),
         "throughput": _cat(rec["throughput"]).astype(f32),
         "ground_speed": _cat(rec["ground_speed"]).astype(f32),

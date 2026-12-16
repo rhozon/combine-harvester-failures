@@ -61,6 +61,8 @@ base:
     combo_green: 0.2
     combo_mult: 3.0
     rpm_coef: 0.004
+    concave_wear_coef: 0.3        # log risk per unit of concave bar wear
+    concave_gap_coef: 0.03        # log risk per mm the concave is set wider than recommended (tighter adds risk)
     tangential_wet_mult: 1.3      # threshold form only
     tangential_wet_straw: 22.0
     downtime_min: [20.0, 60.0]
@@ -97,24 +99,170 @@ base:
     concave_sd: 2.0
     fan_sd: 40.0
     skill_direct_plug: 0.0        # log-hazard per SD of hidden skill acting directly on plugging
+    blow_h: 7.0                   # operating hours between chaff blowing
+    blow_skill: -0.8
+    blow_mgmt: -0.5
+    blow_sd: 1.5
+    blow_min_h: 3.0
+    blow_max_h: 12.0
+    blow_rain: 1.0                # rain coming: the interval grows by this share (blowing is skipped)
+    header_soy_cm: 10.0           # cutterbar height in soy
+    header_skill: -0.8
+    header_sd: 2.5
+    header_corn_cm: 65.0          # corn head height
+    header_corn_sd: 8.0
+    auto_use: 0.85                # share of operators who use automatic feed on a capable machine
+    sieve_soy_mm: 12.0
+    sieve_corn_mm: 16.0
+    sieve_sd: 1.5
   sensors:
     pressure_sd: 5.0
     pressure_load_coef: 0.15
     pressure_wet_coef: 0.01
+    pressure_wear_coef: 0.35      # share of extra rotor pressure per unit of concave bar wear
     slip_base: 1.0
     slip_ratio_coef: 3.0
     slip_load_coef: 1.5
     slip_sd: 0.25
     grain_moist_sd: 0.4
+    dry_ref_soy: 12.0             # grain moisture (%) below which grain counts as dry
+    dry_ref_corn: 14.5
+    dry_span: 3.0
+    tail_base: 4.0                # tailings, % of the return elevator
+    tail_ratio: 4.0
+    tail_wear: 3.0
+    tail_dry: 2.0
+    tail_both: 10.0               # worn concave x dry grain, beyond the sum
+    dmg_base: 0.8                 # broken grain, %
+    dmg_wear: 0.3
+    dmg_dry: 0.3
+    dmg_both: 1.5
+    dmg_rpm: 0.8                  # per 100 rpm over recommended
+    eload_base: 20.0              # engine load, %
+    eload_ratio: 45.0
+    eload_speed: 1.5
+    eload_dpf: 8.0
+    eload_sd: 4.0
+    erpm_rated: 2150.0
+    erpm_droop: 4.0
+    erpm_sd: 12.0
+    cool_base: 70.0               # coolant, C
+    cool_load: 0.2
+    cool_air: 0.5
+    cool_clog: 0.12
+    cool_wear: 6.0
+    cool_sd: 1.5
+    oil_base: 400.0               # oil pressure, kPa
+    oil_wear: 60.0
+    oil_temp: 2.0
+    oil_sd: 12.0
+    soot_base: 15.0               # DPF soot load, %
+    soot_wear: 45.0
+    soot_sd: 3.0
+    fuel_per_load: [0.50, 0.60, 0.72, 0.85]   # l/h per % engine load, by power class
+    fuel_sd: 2.0
+    feeder_ratio: 0.21
+    feeder_sd: 5.0
+    sieve_sd: 0.3
+    tail_noise: 0.10
+    loss_gain: 100.0              # impact counts per % loss
+    loss_noise: 0.15
+    flow_noise: 0.03
+    header_sd: 1.0
+    hyd_base: 50.0                # hydrostatic oil, C
+    hyd_air: 0.6
+    hyd_wear: 12.0
+    hyd_speed: 0.8
+    hyd_sd: 2.0
+    chg_base: 2400.0              # hydrostatic charge pressure, kPa
+    chg_wear: 500.0
+    chg_sd: 60.0
+    clog_sd: 3.0
+    dtc_coolant_c: 105.0          # active codes: 110 coolant, 100 oil pressure, 3719 soot, 1 hydrostatic charge
+    dtc_oil_kpa: 260.0
+    dtc_soot: 85.0
+    dtc_charge_kpa: 1900.0
+  dealer: {km_median: 35.0, km_logsd: 0.7, shortage_rate: 0.35}
+  group_type: {a0: -0.6, a_size: 0.8, a_km: 1.2, sd: 0.8}   # corporate when the latent index is above zero
+  management: {z_coef: 0.4, sd: 0.8}                         # hidden; rises with the corporate index
+  review: {r0: 0.9, r_mgmt: 0.6, r_shortage: 1.8, full_keep: [0.10, 0.25], partial_keep: [0.50, 0.70]}
+  automation: {a0: -2.4, a_size: 1.3, a_corp: 0.7, setpoint: 0.85, rain_setpoint: 0.05, damp: 0.3}
+  fields: {km_base: 3.0, km_per_machine: 0.35, km_logsd: 0.6, stones_p: 0.2}
+  telemetry: {g0: 0.02, g_km: 0.04, g_wet: 0.0, block_h: 2.0, max_p: 0.8}
+  exit: {enabled: true, x0: -2.6, x_wear: 3.0, x_fail: 0.3}
+  clog: {rate: 1.2, corn_factor: 0.4, rh_ref: 85.0, rh_span: 45.0, floor: 0.25}
+  wear:
+    rate: [6.0e-4, 5.0e-4, 5.0e-4, 8.0e-4, 4.0e-4, 6.0e-4, 6.0e-4]   # belt, bearing, engine, knife, hydro, concave, dpf
+    scale: 0.03                   # gamma jump scale
+    mgmt_coef: 0.15
+    init_shape: 2.0
+    init_scale: 0.15
+    init_mgmt: 0.2
+    belt_rpm: 0.6                 # per 100 rpm over recommended
+    bearing_rpm: 0.8
+    over: 2.0
+    tailings: 0.03
+    engine_load: 0.01
+    hot: 0.04
+    knife_corn: 0.05
+    knife_low_stony: 2.0
+    hydro_speed: 0.15
+    dpf_load: 0.02
+  failure:
+    wear_coef: 2.0                # log hazard per unit of the component's wear
+    hot_ref_c: 28.0
+    belt_h0: 9.0e-5               # per operating hour
+    belt_rpm: 0.5
+    belt_over: 1.5
+    bearing_h0: 7.5e-5
+    bearing_rpm: 0.7
+    bearing_tailings: 0.03
+    tailings_ref: 10.0
+    engine_h0: 4.5e-5
+    engine_hot: 0.12
+    engine_clog: 0.04
+    engine_load: 0.01
+    knife_h0: 1.8e-4
+    knife_low_cm: 8.0
+    knife_fast_kmh: 8.0
+    cutterbar_max_cm: 30.0
+    knife_corn_head: 0.02
+    knife_single: 0.3
+    knife_triple: 12.0
+    hydro_h0: 4.5e-5
+    hydro_hot: 0.05
+    hydro_speed: 0.05
+    concave_h0: 4.0e-5
+    concave_over: 1.0
+    fire_on: false
+    fire_h0: 2.0e-4
+    fire_hot: 0.15
+    fire_rh_ref: 60.0
+    downtime_h:
+      belt: [2.0, 8.0]
+      bearing: [4.0, 24.0]
+      engine_cooling: [1.0, 8.0]
+      knife: [1.0, 4.0]
+      hydrostatic: [8.0, 48.0]
+      concave: [6.0, 30.0]
+      fire: [48.0, 400.0]
+    dealer_km_coef: 0.005         # downtime grows with the distance to the dealer
+    repair_lo: 0.15               # share of pre-failure wear left after the repair
+    repair_hi: 0.50
+    repair_mgmt: 0.05
 
 scenarios:
   a: {}
   b:
     operator: {skill_direct_plug: 0.35}
-  c: {}
-  d: {}
+  c:                              # automation dominant, little overlap
+    automation: {a0: 0.8, a_size: 2.5, a_corp: 1.5}
+    operator: {auto_use: 0.98}
+  d:                              # telemetry missing not at random (wet low ground loses signal)
+    telemetry: {g0: 0.03, g_wet: 0.15}
   e:
     plug: {form: "threshold"}
   f:
     n_machines: 40
-  fire: {}
+  fire:
+    failure: {fire_on: true}

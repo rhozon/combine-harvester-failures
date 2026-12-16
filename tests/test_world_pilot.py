@@ -24,8 +24,10 @@ def test_observed_policy_equals_no_policy(cfg):
 
 
 def test_rain_pressure_confounds(big):
-    # first window of each machine-day: the decision before the pressure feedback has acted
+    # first window of each machine-day: the operator's decision before the pressure feedback has acted
+    # (automatic feed sets its own speed from the capacity it reads, so those machines are left out)
     w = big.windows.groupby(["machine_id", "date"]).head(1)
+    w = w[w.auto_feed == 0]
     assert w.ground_speed.corr(w.straw_moisture) > 0.10     # straw_moisture is hidden
 
 

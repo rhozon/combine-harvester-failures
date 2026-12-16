@@ -43,3 +43,12 @@ def test_scenario_e_risk_follows_effective_capacity_steps():
     p = base_cfg("e").params["plug"]
     assert _h(p, 0.8, 18.0, 0.0, ratio_eff=1.2) > _h(p, 0.8, 18.0, 0.0, ratio_eff=0.9)
     assert _h(p, 0.8, 18.0, 0.0, ratio_eff=0.9, load=0.5) > _h(p, 0.8, 18.0, 0.0, ratio_eff=0.9)
+
+
+def test_worn_concave_and_tight_gap_raise_plug_risk():
+    p = base_cfg("a").params["plug"]
+    args = (np.array([0.8]), np.array([0.8]), np.array([0.0]), np.array([18.0]), np.array([0.0]),
+            np.array([0.0]), np.array([True]), np.array([0.0]), p)
+    new = plug_hazard(*args)[0]
+    assert plug_hazard(*args, concave_wear=np.array([1.0]))[0] > 1.2 * new
+    assert plug_hazard(*args, concave_dev=np.array([-4.0]))[0] > 1.05 * new

@@ -111,3 +111,63 @@ class Joint:
 
     def __repr__(self) -> str:
         return "Joint(" + ", ".join(map(repr, self.policies)) + ")"
+
+
+class BlowEvery:
+    """Stop to blow chaff off the engine bay and the rotary screen after this many operating hours."""
+
+    def __init__(self, hours: float):
+        self.hours = float(hours)
+
+    def __call__(self, state: dict) -> dict:
+        if state["level"] != "day":
+            return {}
+        return {"blow_every_h": np.full(len(state["machine_id"]), self.hours)}
+
+    def __repr__(self) -> str:
+        return f"BlowEvery({self.hours})"
+
+
+class AutoFeed:
+    """Switch the automatic feed control on or off for every machine (on means a retrofit where missing)."""
+
+    def __init__(self, on: bool):
+        self.on = bool(on)
+
+    def __call__(self, state: dict) -> dict:
+        if state["level"] != "day":
+            return {}
+        return {"auto_feed": np.full(len(state["machine_id"]), self.on)}
+
+    def __repr__(self) -> str:
+        return f"AutoFeed({self.on})"
+
+
+class Review:
+    """Off-season review: full (every wear part checked and replaced as needed) or partial."""
+
+    def __init__(self, full: bool):
+        self.full = bool(full)
+
+    def __call__(self, state: dict) -> dict:
+        if state["level"] != "season":
+            return {}
+        return {"review_full": np.full(len(state["machine_id"]), self.full)}
+
+    def __repr__(self) -> str:
+        return f"Review({self.full})"
+
+
+class RotorRpm:
+    """Run the rotor at the crop's recommended speed plus a fixed offset (rpm), every day."""
+
+    def __init__(self, rpm: float):
+        self.rpm = float(rpm)
+
+    def __call__(self, state: dict) -> dict:
+        if state["level"] != "day":
+            return {}
+        return {"rotor_rpm_offset": np.full(len(state["machine_id"]), self.rpm)}
+
+    def __repr__(self) -> str:
+        return f"RotorRpm({self.rpm})"

@@ -1,9 +1,9 @@
-"""Operator behaviour: day plan, throughput target with rain rush, and feedback on rotor pressure."""
+"""Operator behaviour: day plan, throughput target with rain rush, feedback on rotor pressure, day settings."""
 from __future__ import annotations
 
 import numpy as np
 
-from .rng import S, normal
+from .rng import S, normal, uniform
 
 
 def operator_draws(seed, operator_ids, p):
@@ -48,3 +48,23 @@ def natural_target(prev_target, base, pressure_lag, thr_abs, first, after_plug, 
     u = np.where(first, base, u)
     u = np.where(after_plug, np.minimum(u, base - pop["after_plug_cut"]), u)
     return np.clip(u + pop["window_sd"] * noise, pop["target_min"], pop["target_max"])
+
+
+def day_settings(seed, machine, day, season, skill, management, crop_is_soy, rain_forecast, auto_capable, pop):
+    """Natural day choices besides the hours and the target: hours between chaff blowing, cutterbar height,
+    automatic feed control and sieve opening.
+
+    Rain coming makes the operator skip blowing (the interval doubles). Skilled operators and well-managed
+    groups blow more often. Automatic feed is used on capable machines by most operators who have it."""
+    blow = (pop["blow_h"] + pop["blow_skill"] * skill + pop["blow_mgmt"] * management
+            + pop["blow_sd"] * normal(seed, S.START, machine, season, 7))
+    blow = np.clip(blow, pop["blow_min_h"], pop["blow_max_h"]) * (1.0 + pop["blow_rain"] * rain_forecast)
+    header = np.where(crop_is_soy,
+                      pop["header_soy_cm"] + pop["header_skill"] * skill
+                      + pop["header_sd"] * normal(seed, S.START, machine, day, 8),
+                      pop["header_corn_cm"] + pop["header_corn_sd"] * normal(seed, S.START, machine, day, 9))
+    uses = uniform(seed, S.AUTO, machine, season) < pop["auto_use"]
+    auto = np.asarray(auto_capable, bool) & uses
+    sieve = np.where(crop_is_soy, pop["sieve_soy_mm"], pop["sieve_corn_mm"]) + pop["sieve_sd"] * normal(
+        seed, S.RPM, machine, season, 4)
+    return blow, np.maximum(header, 3.0), auto, sieve

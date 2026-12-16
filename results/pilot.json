@@ -1,0 +1,51 @@
+{
+  "contrast": "StaticThroughput(0.9) - StaticThroughput(0.7)",
+  "outcome": "plugs_per_100h",
+  "machines": 200,
+  "seasons": [
+    "2023/24"
+  ],
+  "observed_seed": 1,
+  "truth": {
+    "value": 2.0817017209779953,
+    "mcse": 0.00975127325359987,
+    "reps": 20
+  },
+  "observed_plugs_per_100h": 3.0497351904042262,
+  "C1": {
+    "value": 1.0062461525397515,
+    "se": 0.1808682197737889,
+    "ci": [
+      0.65175095583525,
+      1.360741349244253
+    ],
+    "note": "C1 naive: all readings as controls"
+  },
+  "C2": {
+    "value": 1.90140296487817,
+    "se": 0.15291775563042762,
+    "ci": [
+      1.6016896712458348,
+      2.2011162585105053
+    ],
+    "note": "C2 graph adjustment set"
+  },
+  "C5": {
+    "value": 1.6044432465175293,
+    "se": 0.11628015297129002,
+    "ci": [
+      1.414323110125888,
+      1.8296773398405752
+    ],
+    "note": "C5 g-formula, 40 cluster bootstrap draws"
+  },
+  "gate": {
+    "c1_misses": true,
+    "c5_covers": false,
+    "pass": false
+  },
+  "runtime_s": {
+    "truth": 92.4,
+    "g_formula_with_bootstrap": 131.5
+  }
+}

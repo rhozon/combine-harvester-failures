@@ -456,11 +456,11 @@ def msm_ipw(df: pd.DataFrame, outcome: str, treatment: str, history: list[str], 
         lr = pd.Series(lr).groupby(g).cumsum().to_numpy()
         cols += [a_lag, first.astype(float)]
     lw = lr + np.log(wc)
-    # the weighted fit, the ESS and the percentile cut ignore a common scale: rescale into what a float holds
-    w_raw = np.exp(lw - lw.max())
+    # cut at the percentiles on the log scale (exp is monotone, so the cut is the same), then rescale by the
+    # largest kept weight: the weighted fit and the ESS ignore a common scale, and a float holds the rest
+    lw_cut = np.clip(lw, *np.quantile(lw, truncate))
+    w = np.exp(lw_cut - lw_cut.max())
     spread = float(np.exp(min(lw.max() - np.median(lw), 700.0)))
-    lo, hi = np.quantile(w_raw, truncate)
-    w = np.clip(w_raw, lo, hi)
     ess = w.sum() ** 2 / np.sum(w ** 2)
     if spread > 100 or ess < 0.1 * len(w):
         warnings.warn(f"extreme weights (max/median {spread:.3g}, ESS {ess:.0f} of "

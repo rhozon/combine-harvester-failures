@@ -252,3 +252,22 @@ def test_msm_weights_survive_products_beyond_float_range():
         est = msm_ipw(df, "y", "a", ["L"], seq="seq", order="pos", truncate=(0.0, 1.0), levels=(1.0, 0.0),
                       scale=1.0)
     assert np.isfinite(est.value)
+
+
+def test_msm_truncation_keeps_the_bulk_of_the_weights_when_one_is_extreme():
+    """The percentile cut must act on the weights as they are, not after a rescale by the largest one: with a
+    single weight far beyond the rest, rescaling first sends the 1% and 99% percentiles to zero."""
+    rng = np.random.default_rng(9)
+    n_seq, T = 400, 20
+    seq = np.repeat(np.arange(n_seq), T)
+    L = rng.normal(size=n_seq * T)
+    jump = np.zeros(n_seq * T, bool)
+    jump[[105, 3007, 6011]] = True
+    a = L + rng.normal(scale=0.01, size=n_seq * T) + np.where(jump, 3.0, 0.0)
+    y = 0.3 * a + 0.5 * L + rng.normal(size=n_seq * T)
+    df = pd.DataFrame({"y": y, "a": a, "L": L, "seq": seq, "pos": np.tile(np.arange(T), n_seq),
+                       "machine_id": seq // 4})
+    with pytest.warns(UserWarning, match="extreme weights"):
+        est = msm_ipw(df, "y", "a", ["L"], seq="seq", order="pos", levels=(1.0, 0.0), scale=1.0)
+    assert np.isfinite(est.value) and np.isfinite(est.se)
+    assert "nan" not in est.note

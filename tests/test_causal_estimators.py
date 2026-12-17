@@ -232,3 +232,23 @@ def test_two_way_demeaning_equals_dummy_regression_residuals():
     expect = V - D @ np.linalg.lstsq(D, V, rcond=None)[0]
     got = _demean(df, ["y", "x"], ("machine_id", "operator_id"))
     assert np.allclose(got, expect, atol=1e-8)
+
+
+
+def test_msm_weights_survive_products_beyond_float_range():
+    """A rare decision far from what the history predicts gives a weight beyond the float range once multiplied
+    along the sequence; the weighted fit does not depend on a common scale, so the estimate stays finite."""
+    rng = np.random.default_rng(9)
+    n_seq, T = 400, 20
+    seq = np.repeat(np.arange(n_seq), T)
+    L = rng.normal(size=n_seq * T)
+    jump = np.zeros(n_seq * T, bool)
+    jump[[105, 3007, 6011]] = True                       # three decisions far off what the history predicts
+    a = L + rng.normal(scale=0.01, size=n_seq * T) + np.where(jump, 3.0, 0.0)
+    y = 0.3 * a + 0.5 * L + rng.normal(size=n_seq * T)
+    df = pd.DataFrame({"y": y, "a": a, "L": L, "seq": seq, "pos": np.tile(np.arange(T), n_seq),
+                       "machine_id": seq // 4})
+    with pytest.warns(UserWarning, match="extreme weights"):
+        est = msm_ipw(df, "y", "a", ["L"], seq="seq", order="pos", truncate=(0.0, 1.0), levels=(1.0, 0.0),
+                      scale=1.0)
+    assert np.isfinite(est.value)

@@ -392,15 +392,16 @@ def _wls_cluster(y, X, w, groups):
     return beta, G / max(G - 1, 1) * A_inv @ (S.T @ S) @ A_inv
 
 
-def _normal_density_ratio(a, H, base):
-    """Stabilized weight for a continuous decision: f(a | baseline) / f(a | history), both normal linear."""
-    def dens(X):
+def _log_normal_density_ratio(a, H, base):
+    """Log of the stabilized weight for a continuous decision: f(a | baseline) / f(a | history), both normal
+    linear. Kept on the log scale: a decision far from what the history predicts overflows the ratio itself."""
+    def log_dens(X):
         X = np.column_stack([np.ones(len(a))] + ([X] if X.size else []))
         b = np.linalg.lstsq(X, a, rcond=None)[0]
         r = a - X @ b
         s = r.std()
-        return np.exp(-0.5 * (r / s) ** 2) / s
-    return dens(base) / dens(H)
+        return -0.5 * (r / s) ** 2 - np.log(s)
+    return log_dens(base) - log_dens(H)
 
 
 def _logit_prob(y, X):
@@ -447,19 +448,22 @@ def msm_ipw(df: pd.DataFrame, outcome: str, treatment: str, history: list[str], 
         H, B = np.column_stack([H, lagged]), np.column_stack([B, lagged])
     if set(np.unique(a)) <= {0.0, 1.0}:
         pa, pb = _logit_prob(a, H), _logit_prob(a, B)
-        r = np.where(a == 1, pb / pa, (1 - pb) / (1 - pa))
+        lr = np.where(a == 1, np.log(pb) - np.log(pa), np.log1p(-pb) - np.log1p(-pa))
     else:
-        r = _normal_density_ratio(a, H, B)
+        lr = _log_normal_density_ratio(a, H, B)
     cols = [a]
     if seq is not None:
-        r = np.exp(pd.Series(np.log(r)).groupby(g).cumsum().to_numpy())
+        lr = pd.Series(lr).groupby(g).cumsum().to_numpy()
         cols += [a_lag, first.astype(float)]
-    w_raw = r * wc
+    lw = lr + np.log(wc)
+    # the weighted fit, the ESS and the percentile cut ignore a common scale: rescale into what a float holds
+    w_raw = np.exp(lw - lw.max())
+    spread = float(np.exp(min(lw.max() - np.median(lw), 700.0)))
     lo, hi = np.quantile(w_raw, truncate)
     w = np.clip(w_raw, lo, hi)
     ess = w.sum() ** 2 / np.sum(w ** 2)
-    if w_raw.max() / np.median(w_raw) > 100 or ess < 0.1 * len(w):
-        warnings.warn(f"extreme weights (max/median {w_raw.max() / np.median(w_raw):.3g}, ESS {ess:.0f} of "
+    if spread > 100 or ess < 0.1 * len(w):
+        warnings.warn(f"extreme weights (max/median {spread:.3g}, ESS {ess:.0f} of "
                       f"{len(w)}): truncated at the {truncate[0]:.0%} and {truncate[1]:.0%} percentiles",
                       UserWarning, stacklevel=2)
     X = np.column_stack([np.ones(len(a))] + cols)

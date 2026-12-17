@@ -320,3 +320,337 @@ C1_CONTROLS = ["rotor_pressure", "belt_slip", "grain_moisture", "rotor_rpm", "co
                "crop", "muni", "architecture", "power_class", "rain_fc", "after"]
 C2_ADJUST = ["rain_fc", "hour", "hour2", "crop", "muni", "architecture", "power_class", "rh_day", "tdiff",
              "rain_prev", "dwin", "gm", "p_lag", "slip_lag", "first", "after"]
+
+
+# ---------------------------------------------------------------- C3 fixed effects
+
+def _demean_two(X: np.ndarray, a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """Exact residuals of X on the dummies of two crossed factors. Within a (one pass), the effects of b solve
+    the small system (diag(n_b) - N' diag(1/n_a) N) theta = sum over b of the within-a columns, with N the
+    a-by-b count matrix; pinv takes care of the one effect per connected set that is not identified."""
+    na, nb = a.max() + 1, b.max() + 1
+    n_a = np.bincount(a, minlength=na).astype(float)
+    n_b = np.bincount(b, minlength=nb).astype(float)
+    N = np.zeros((na, nb))
+    np.add.at(N, (a, b), 1.0)
+    K = np.diag(n_b) - N.T @ (N / n_a[:, None])
+    W = np.column_stack([X[:, j] - (np.bincount(a, X[:, j], na) / n_a)[a] for j in range(X.shape[1])])
+    R = np.column_stack([np.bincount(b, W[:, j], nb) for j in range(X.shape[1])])
+    theta = np.linalg.lstsq(K, R, rcond=None)[0]
+    out = np.empty_like(X)
+    for j in range(X.shape[1]):
+        t = theta[b, j]
+        out[:, j] = W[:, j] - (t - (np.bincount(a, t, na) / n_a)[a])
+    return out
+
+
+def _demean(df: pd.DataFrame, cols: list[str], by: tuple[str, ...], iters: int = 50, tol: float = 1e-10):
+    """Columns with every factor's means removed: exact for one or two factors, alternating projections for
+    more."""
+    X = df[cols].to_numpy(float).copy()
+    codes = [pd.factorize(df[b])[0] for b in by]
+    if len(codes) == 2:
+        return _demean_two(X, codes[0], codes[1])
+    for _ in range(iters):
+        before = X.copy()
+        for c in codes:
+            n = np.bincount(c)
+            for j in range(X.shape[1]):
+                X[:, j] -= (np.bincount(c, X[:, j]) / n)[c]
+        if len(codes) == 1 or np.max(np.abs(X - before)) < tol:
+            break
+    return X
+
+
+def fixed_effects(df: pd.DataFrame, outcome: str, treatment: str, by: tuple[str, ...] = ("machine_id", "operator_id"),
+                  controls: list[str] | None = None, levels: tuple[float, float] = (0.9, 0.7), scale: float = 600.0,
+                  cluster: str = "machine_id") -> Est:
+    """C3: within-machine and within-operator regression; removes what is fixed, not the feedback."""
+    controls = controls or []
+    d = df.dropna(subset=[outcome, treatment] + controls)
+    Z = _demean(d, [outcome, treatment] + controls, tuple(by))
+    beta, cov = ols_cluster(Z[:, 0], Z[:, 1:], d[cluster].to_numpy())
+    delta = (levels[0] - levels[1]) * scale
+    v, se = beta[0] * delta, np.sqrt(cov[0, 0]) * abs(delta)
+    return Est(float(v), float(se), (float(v - Z95 * se), float(v + Z95 * se)), f"C3 fixed effects by {', '.join(by)}")
+
+
+# ---------------------------------------------------------------- C4 marginal structural model
+
+MIN_EFFECTIVE_CLUSTERS = 10
+
+
+def _wls_cluster(y, X, w, groups):
+    Xw = X * w[:, None]
+    A_inv = np.linalg.pinv(X.T @ Xw)
+    beta = A_inv @ (Xw.T @ y)
+    u = (y - X @ beta) * w
+    codes, uniq = pd.factorize(groups)
+    S = np.zeros((len(uniq), X.shape[1]))
+    np.add.at(S, codes, X * u[:, None])
+    G = len(uniq)
+    return beta, G / max(G - 1, 1) * A_inv @ (S.T @ S) @ A_inv
+
+
+def _normal_density_ratio(a, H, base):
+    """Stabilized weight for a continuous decision: f(a | baseline) / f(a | history), both normal linear."""
+    def dens(X):
+        X = np.column_stack([np.ones(len(a))] + ([X] if X.size else []))
+        b = np.linalg.lstsq(X, a, rcond=None)[0]
+        r = a - X @ b
+        s = r.std()
+        return np.exp(-0.5 * (r / s) ** 2) / s
+    return dens(base) / dens(H)
+
+
+def _logit_prob(y, X):
+    from sklearn.linear_model import LogisticRegression
+    if X.shape[1] == 0:
+        return np.full(len(y), y.mean())
+    m = LogisticRegression(C=1e6, max_iter=500).fit(X, y)
+    return m.predict_proba(X)[:, 1]
+
+
+def msm_ipw(df: pd.DataFrame, outcome: str, treatment: str, history: list[str], censor_history: list[str] = (),
+            truncate: tuple[float, float] = (0.01, 0.99), baseline: list[str] = (), seq: str | None = None,
+            order: str | None = None, levels: tuple[float, float] = (0.9, 0.7), scale: float = 600.0,
+            cluster: str = "machine_id", observed: str = "observed") -> Est:
+    """C4: marginal structural model fitted by inverse probability weights (Robins et al. 2000).
+
+    Stabilized weights f(A_t | baseline, A_t-1) / f(A_t | history, A_t-1). Along sequences (`seq`, ordered by
+    `order`: the windows of a machine-day) the last decision enters both models and the weights multiply over
+    the sequence; the MSM regresses the outcome on the current and the last decision, so a sustained contrast
+    adds the carry-over of the last decision on every window but the first. Censoring weights
+    P(observed) / P(observed | history) enter when the frame has an `observed` column. Weights are truncated
+    at the given percentiles; the note reports the effective sample size."""
+    import warnings
+    need = [outcome, treatment] + list(history) + list(baseline) + list(censor_history)
+    d = df.dropna(subset=[c for c in need if c in df]).reset_index(drop=True)
+    if seq is not None:
+        d = d.sort_values([seq, order]).reset_index(drop=True)
+    if observed in d and len(censor_history):
+        obs = d[observed].to_numpy(int)
+        p = _logit_prob(obs, d[list(censor_history)].to_numpy(float))
+        wc = obs.mean() / np.clip(p, 1e-3, 1)
+        keep = obs == 1
+        d, wc = d[keep].reset_index(drop=True), wc[keep]
+    else:
+        wc = np.ones(len(d))
+    a = d[treatment].to_numpy(float)
+    H = d[list(history)].to_numpy(float)
+    B = d[list(baseline)].to_numpy(float) if len(baseline) else np.empty((len(d), 0))
+    if seq is not None:
+        g = d[seq].to_numpy()
+        first = np.r_[True, g[1:] != g[:-1]]
+        a_lag = np.where(first, 0.0, np.r_[0.0, a[:-1]])
+        lagged = np.column_stack([a_lag, first.astype(float)])
+        H, B = np.column_stack([H, lagged]), np.column_stack([B, lagged])
+    if set(np.unique(a)) <= {0.0, 1.0}:
+        pa, pb = _logit_prob(a, H), _logit_prob(a, B)
+        r = np.where(a == 1, pb / pa, (1 - pb) / (1 - pa))
+    else:
+        r = _normal_density_ratio(a, H, B)
+    cols = [a]
+    if seq is not None:
+        r = np.exp(pd.Series(np.log(r)).groupby(g).cumsum().to_numpy())
+        cols += [a_lag, first.astype(float)]
+    w_raw = r * wc
+    lo, hi = np.quantile(w_raw, truncate)
+    w = np.clip(w_raw, lo, hi)
+    ess = w.sum() ** 2 / np.sum(w ** 2)
+    if w_raw.max() / np.median(w_raw) > 100 or ess < 0.1 * len(w):
+        warnings.warn(f"extreme weights (max/median {w_raw.max() / np.median(w_raw):.3g}, ESS {ess:.0f} of "
+                      f"{len(w)}): truncated at the {truncate[0]:.0%} and {truncate[1]:.0%} percentiles",
+                      UserWarning, stacklevel=2)
+    X = np.column_stack([np.ones(len(a))] + cols)
+    groups = d[cluster].to_numpy()
+    beta, cov = _wls_cluster(d[outcome].to_numpy(float), X, w, groups)
+    delta = (levels[0] - levels[1]) * scale
+    gv = np.zeros(X.shape[1])
+    gv[1] = delta
+    if seq is not None:
+        gv[2] = delta * float(1.0 - first.mean())
+    v, se = float(gv @ beta), float(np.sqrt(gv @ cov @ gv))
+    wg = pd.Series(w).groupby(groups).sum().to_numpy()
+    eff = wg.sum() ** 2 / np.sum(wg ** 2)
+    note = (f"C4 MSM-IPW, ESS={ess:.0f} of {len(w)}, {eff:.1f} effective machines, "
+            f"weights truncated at {truncate[0]:.0%}/{truncate[1]:.0%}")
+    if eff < MIN_EFFECTIVE_CLUSTERS:       # a sandwich over one or two clusters is near zero, not small
+        return Est(v, float("nan"), (float("nan"), float("nan")), note + ": no interval")
+    return Est(v, se, (v - Z95 * se, v + Z95 * se), note)
+
+
+# ---------------------------------------------------------------- C6 double ML, C7 causal forest
+
+def _lgbm(kind="reg", seed=0):
+    import lightgbm as lgb
+    kw = dict(n_estimators=200, learning_rate=0.05, num_leaves=15, min_child_samples=50, random_state=seed,
+              n_jobs=4, verbose=-1)
+    return lgb.LGBMRegressor(**kw) if kind == "reg" else lgb.LGBMClassifier(**kw)
+
+
+def _numeric(df: pd.DataFrame, cols: list[str]) -> np.ndarray:
+    return _design_matrix(df, cols)[0][:, 1:] if cols else np.empty((len(df), 0))
+
+
+def dml(df: pd.DataFrame, outcome: str, treatment: str, controls: list[str], levels: tuple[float, float] = (0.9, 0.7),
+        scale: float = 600.0, cluster: str = "machine_id", folds: int = 5, seed: int = 0) -> Est:
+    """C6: partially linear double/debiased ML (Chernozhukov et al. 2018) with LightGBM nuisances, cross-fitted
+    over folds of machines (econml LinearDML)."""
+    from econml.dml import LinearDML
+    from sklearn.model_selection import GroupKFold
+    d = df.dropna(subset=[outcome, treatment] + controls).reset_index(drop=True)
+    W = _numeric(d, controls)
+    groups = d[cluster].to_numpy()
+    est = LinearDML(model_y=_lgbm(seed=seed), model_t=_lgbm(seed=seed), cv=GroupKFold(n_splits=folds),
+                    random_state=seed)
+    est.fit(d[outcome].to_numpy(float), d[treatment].to_numpy(float), X=None, W=W, groups=groups)
+    delta = (levels[0] - levels[1]) * scale
+    inf = est.intercept__inference()
+    v, se = float(inf.point_estimate) * delta, float(inf.stderr) * abs(delta)
+    return Est(v, se, (v - Z95 * se, v + Z95 * se), f"C6 DML, LightGBM nuisances, {folds} folds by machine")
+
+
+@dataclass
+class CateFit:
+    model: object
+    effect_mods: list
+    frame: pd.DataFrame          # effect modifiers of the rows used, with the fitted effect per unit decision
+
+
+def causal_forest(df: pd.DataFrame, outcome: str, treatment: str, controls: list[str], effect_mods: list[str],
+                  cluster: str = "machine_id", folds: int = 5, seed: int = 0, n_estimators: int = 200) -> CateFit:
+    """C7: causal forest (Wager and Athey 2018; econml CausalForestDML) for the effect by crop, moisture and
+    architecture, cross-fitted over folds of machines."""
+    from econml.dml import CausalForestDML
+    from sklearn.model_selection import GroupKFold
+    d = df.dropna(subset=[outcome, treatment] + controls + effect_mods).reset_index(drop=True)
+    X = _numeric(d, effect_mods)
+    W = _numeric(d, controls)
+    est = CausalForestDML(model_y=_lgbm(seed=seed), model_t=_lgbm(seed=seed), cv=GroupKFold(n_splits=folds),
+                          n_estimators=n_estimators, min_samples_leaf=50, random_state=seed)
+    est.fit(d[outcome].to_numpy(float), d[treatment].to_numpy(float), X=X, W=W if W.size else None,
+            groups=d[cluster].to_numpy())
+    frame = d[effect_mods].copy()
+    frame["cate"] = est.const_marginal_effect(X).ravel()
+    return CateFit(est, list(effect_mods), frame)
+
+
+def pehe(fit: CateFit, truth: pd.DataFrame, scale: float = 1.0) -> float:
+    """Precision in estimating heterogeneous effects (Hill 2011) over the truth's cells: root of the
+    cell-size weighted mean squared gap between the forest's mean effect in the cell and the true one."""
+    keys = [c for c in fit.effect_mods if c in truth]
+    est = fit.frame.groupby(keys, observed=True).cate.agg(["mean", "size"]).reset_index()
+    m = est.merge(truth[keys + ["value"]], on=keys, how="inner")
+    if m.empty:
+        return float("nan")
+    return float(np.sqrt(np.average((m["mean"] * scale - m["value"]) ** 2, weights=m["size"])))
+
+
+# ---------------------------------------------------------------- C8 target trial, C9 instruments
+
+def target_trial(df: pd.DataFrame, outcome: str, arms: tuple[str, str] = ("full", "partial"), grace_days: int = 30,
+                 history: list[str] = (), treatment: str = "review_full", day: str = "review_day",
+                 cluster: str = "machine_id", n_boot: int = 100, seed: int = 0, weight: str | None = None) -> Est:
+    """C8: target trial emulation (Hernan and Robins 2016) of a full against a partial off-season review.
+    Every machine is cloned into both arms; a clone is censored when its record leaves the arm's strategy (a
+    full review must be done within `grace_days`), and the uncensored clones are weighted by the inverse
+    probability of staying in the arm given `history`; `weight` (operating hours, say) turns the arm means
+    into ratios of totals. Cluster bootstrap over machines."""
+    d = df.reset_index(drop=True)
+    wt = d[weight].to_numpy(float) if weight else np.ones(len(d))
+    full = d[treatment].to_numpy(int) == 1
+    within = d[day].fillna(0).to_numpy(float) <= grace_days if day in d else np.ones(len(d), bool)
+    follow = {arms[0]: full & within, arms[1]: ~full}
+    H = d[list(history)].to_numpy(float) if len(history) else np.empty((len(d), 0))
+    y = d[outcome].to_numpy(float)
+    codes, uniq = pd.factorize(d[cluster])
+
+    def contrast(rows):
+        means = []
+        for arm in arms:
+            f = follow[arm][rows].astype(int)
+            p = np.clip(_logit_prob(f, H[rows]), 1e-3, 1)
+            w = f / p * wt[rows]
+            means.append(np.sum(w * y[rows]) / np.sum(w))
+        return means[0] - means[1]
+
+    point = contrast(np.arange(len(d)))
+    rng = np.random.default_rng(seed)
+    rows_of = pd.Series(np.arange(len(d))).groupby(codes).apply(np.asarray).to_list()
+    boots = [contrast(np.concatenate([rows_of[g] for g in rng.integers(0, len(uniq), len(uniq))]))
+             for _ in range(n_boot)]
+    se = float(np.std(boots, ddof=1))
+    return Est(float(point), se, (float(point - Z95 * se), float(point + Z95 * se)),
+               f"C8 target trial, clone-censor-weight, grace {grace_days} days, {n_boot} bootstrap draws")
+
+
+def iv(df: pd.DataFrame, outcome: str, treatment: str, instrument: str, kind: str = "2sls",
+       controls: list[str] = (), levels: tuple[float, float] = (0.9, 0.7), scale: float = 1.0,
+       cluster: str = "machine_id", n_boot: int = 50, seed: int = 0) -> Est:
+    """C9: instrumental variables. "2sls": two-stage least squares on a linear risk, cluster-robust SE.
+    "2sri": two-stage residual inclusion in a logit (control function); the effect is the change in the
+    average structural probability between the two levels, with a cluster bootstrap."""
+    d = df.dropna(subset=[outcome, treatment, instrument] + list(controls)).reset_index(drop=True)
+    C = _numeric(d, list(controls))
+    y, a, z = d[outcome].to_numpy(float), d[treatment].to_numpy(float), d[instrument].to_numpy(float)
+    delta = (levels[0] - levels[1]) * scale
+    if kind == "2sls":
+        from linearmodels.iv import IV2SLS
+        exog = np.column_stack([np.ones(len(d)), C]) if C.size else np.ones((len(d), 1))
+        res = IV2SLS(y, exog, a[:, None], z[:, None]).fit(cov_type="clustered", clusters=d[cluster].to_numpy())
+        b, s = float(res.params.iloc[-1]), float(res.std_errors.iloc[-1])
+        v, se = b * delta, s * abs(delta)
+        return Est(v, se, (v - Z95 * se, v + Z95 * se), f"C9 2SLS, instrument {instrument}")
+    if kind != "2sri":
+        raise ValueError("kind must be 2sls or 2sri")
+    from sklearn.linear_model import LogisticRegression
+
+    def one(rows):
+        X1 = np.column_stack([np.ones(len(rows)), z[rows]] + ([C[rows]] if C.size else []))
+        v_hat = a[rows] - X1 @ np.linalg.lstsq(X1, a[rows], rcond=None)[0]
+        Xo = np.column_stack([a[rows], v_hat] + ([C[rows]] if C.size else []))
+        m = LogisticRegression(C=1e6, max_iter=1000).fit(Xo, y[rows])
+        p = []
+        for lev in levels:
+            X2 = Xo.copy()
+            X2[:, 0] = lev
+            p.append(m.predict_proba(X2)[:, 1].mean())
+        return (p[0] - p[1]) * scale
+
+    point = one(np.arange(len(d)))
+    codes, uniq = pd.factorize(d[cluster])
+    rows_of = pd.Series(np.arange(len(d))).groupby(codes).apply(np.asarray).to_list()
+    rng = np.random.default_rng(seed)
+    boots = [one(np.concatenate([rows_of[g] for g in rng.integers(0, len(uniq), len(uniq))])) for _ in range(n_boot)]
+    se = float(np.std(boots, ddof=1))
+    return Est(float(point), se, (float(point - Z95 * se), float(point + Z95 * se)),
+               f"C9 2SRI (logit control function), instrument {instrument}, {n_boot} bootstrap draws")
+
+
+# ---------------------------------------------------------------- sensitivity
+
+def e_value(est: Est, scale: str = "RR") -> float:
+    """E-value of the point estimate (VanderWeele and Ding 2017): the minimum strength, on the risk-ratio scale,
+    that a hidden confounder would need with both decision and outcome to explain the estimate away. "OR" and
+    "HR" use the square-root conversion for common outcomes; "SMD" uses RR = exp(0.91 d)."""
+    v = float(getattr(est, "value", est))
+    if scale == "RR":
+        rr = v
+    elif scale in ("OR", "HR"):
+        rr = np.sqrt(v)
+    elif scale == "SMD":
+        rr = np.exp(0.91 * v)
+    else:
+        raise ValueError(f"unknown scale {scale!r}")
+    if rr <= 0:
+        return float("nan")
+    rr = max(rr, 1.0 / rr)
+    return float(rr + np.sqrt(rr * (rr - 1.0)))
+
+
+def robustness_value(t_stat: float, dof: int, q: float = 1.0) -> float:
+    """Robustness value (Cinelli and Hazlett 2020): the share of residual variance a hidden confounder must
+    explain, of both decision and outcome, to reduce the estimate by 100q percent."""
+    f = q * abs(t_stat) / np.sqrt(dof)
+    return float(0.5 * (np.sqrt(f ** 4 + 4 * f ** 2) - f ** 2))

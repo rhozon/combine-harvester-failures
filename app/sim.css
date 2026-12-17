@@ -1,0 +1,47 @@
+#chf-app { max-width: 100%; overflow-x: hidden; margin: 1rem 0 2rem; }
+#chf-app .chf-tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0 1rem; }
+#chf-app .chf-tabs button { font: 500 .85rem 'Source Sans 3', sans-serif; padding: .45rem .8rem; border: 1px solid #1d5fb0;
+  background: transparent; color: #1d5fb0; border-radius: 999px; cursor: pointer; }
+#chf-app .chf-tabs button.on { background: #1d5fb0; color: #fff; }
+#chf-app .chf-ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6rem 1rem; margin-bottom: .8rem; }
+#chf-app .chf-ctl { display: flex; flex-direction: column; font-size: .82rem; gap: .2rem; min-width: 0; }
+#chf-app .chf-ctl span { font-weight: 600; }
+#chf-app .chf-ctl select, #chf-app .chf-ctl input { width: 100%; }
+#chf-app .chf-btns { display: flex; flex-wrap: wrap; gap: .4rem; margin: .2rem 0 .8rem; align-items: center; }
+#chf-app .chf-btns button { font: 500 .85rem 'Source Sans 3', sans-serif; padding: .4rem .8rem; border: 1px solid #475569;
+  background: transparent; color: inherit; border-radius: 6px; cursor: pointer; }
+#chf-app .chf-btns button.main { background: #1d5fb0; border-color: #1d5fb0; color: #fff; }
+#chf-app .chf-btns input[type=range] { flex: 1 1 160px; min-width: 0; }
+#chf-app .chf-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .6rem; margin: .6rem 0 1rem; }
+#chf-app .chf-card { border: 1px solid rgba(127,127,127,.3); border-radius: 8px; padding: .55rem .7rem; min-width: 0; }
+#chf-app .chf-card-l { font-size: .75rem; opacity: .8; }
+#chf-app .chf-card-v { font: 600 1.05rem 'IBM Plex Mono', monospace; overflow-wrap: anywhere; }
+#chf-app .chf-card-s { font-size: .75rem; opacity: .8; }
+#chf-app .chf-chart { position: relative; height: 320px; margin: .5rem 0 1rem; }
+#chf-app .chf-note { font-size: .82rem; opacity: .85; }
+#chf-app .chf-say { font-size: .9rem; border-left: 3px solid #1d5fb0; padding: .3rem .7rem; margin: .4rem 0 .9rem; }
+#chf-app h4 { font-size: .9rem; margin: .9rem 0 .3rem; }
+#chf-app .chf-table { width: 100%; border-collapse: collapse; font-size: .8rem; display: block; overflow-x: auto; margin-bottom: .6rem; }
+#chf-app .chf-table th, #chf-app .chf-table td { padding: .3rem .45rem; border-bottom: 1px solid rgba(127,127,127,.25); text-align: right; white-space: nowrap; }
+#chf-app .chf-table th { font-weight: 600; white-space: normal; vertical-align: bottom; }
+#chf-app .chf-table th:first-child, #chf-app .chf-table td:first-child { text-align: left; }
+#chf-app .chf-table tr.sel td { background: rgba(29,78,216,.08); }
+@media (max-width: 760px) { #chf-app .chf-chart { height: 280px; } }
+#chf-app .chf-note { font-size: .82rem; opacity: .85; margin: .3rem 0 .6rem; }
+#chf-app .chf-ctl input[type=checkbox] { width: auto; align-self: flex-start; }
+#chf-app .chf-check { display: flex; align-items: center; gap: .35rem; font-size: .82rem; }
+#chf-app .chf-toggles { display: flex; flex-wrap: wrap; gap: .25rem .9rem; margin: 0 0 .6rem; font-size: .82rem; }
+#chf-app .chf-toggles i, #chf-app .chf-table td i { display: inline-block; width: .65rem; height: .65rem; border-radius: 50%; margin-right: .35rem; vertical-align: -1px; }
+#chf-app .chf-table td:nth-child(n+2) { font-variant-numeric: tabular-nums; }
+#chf-app .chf-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+@media (max-width: 760px) { #chf-app .chf-split { grid-template-columns: minmax(0, 1fr); } }
+#chf-app .chf-heat { overflow-x: auto; max-width: 100%; }
+#chf-app .chf-heat-t { font-size: .72rem; border-collapse: collapse; }
+#chf-app .chf-heat-t td { text-align: center; min-width: 2.6rem; padding: .25rem .2rem; border: 1px solid rgba(127,127,127,.15); font-family: 'IBM Plex Mono', monospace; }
+#chf-app .chf-heat-t th { font-weight: 600; padding: .2rem .3rem; text-align: right; white-space: nowrap; }
+#chf-app .chf-heat-t th.chf-rot { writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; vertical-align: bottom; height: 9.5rem; }
+#chf-app .chf-say { font-size: .9rem; line-height: 1.5; margin: .6rem 0 1rem; }
+#chf-app .chf-val { font-style: normal; font-weight: 400; opacity: .8; }
+#chf-app .chf-dl { display: inline-block; margin: .6rem 0; font-weight: 600; }
+#chf-app .chf-rule { font: .8rem 'IBM Plex Mono', monospace; overflow-wrap: anywhere; opacity: .85; }
+#chf-app .chf-scroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }

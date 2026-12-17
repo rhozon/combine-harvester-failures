@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Stops a Combine Mid-Harvest</title>
+<link rel="stylesheet" href="sim.css">
+<style>
+  body { font-family: 'Source Sans 3', system-ui, sans-serif; max-width: 980px; margin: 0 auto; padding: 1rem; color: #111827; }
+  h1 { font-size: 1.6rem; margin: .4rem 0; }
+  .chf-banner { border-left: 4px solid #c2410c; padding: .5rem .8rem; background: rgba(194,65,12,.06); font-size: .92rem; }
+  .chf-lang { font-size: .85rem; }
+</style>
+<script>
+  if (/[?&]lang=pt/.test(location.search)) document.documentElement.lang = 'pt-BR';
+</script>
+</head>
+<body>
+<p class="chf-lang"><a href="?lang=en">English</a> | <a href="?lang=pt">Português</a></p>
+<h1 data-en="What Stops a Combine Mid-Harvest" data-pt="O que faz uma colheitadeira parar no meio da safra"></h1>
+<p class="chf-banner"
+   data-en="All machine data here are synthetic: a simulated fleet with a known truth. The weather (NASA POWER) and the harvest calendars (CONAB) are real."
+   data-pt="Todos os dados de máquina aqui são sintéticos: uma frota simulada com gabarito conhecido. O clima (NASA POWER) e os calendários de colheita (CONAB) são reais."></p>
+<div id="chf-app" data-src="data.json"></div>
+<script>
+  (function () {
+    var pt = document.documentElement.lang.indexOf('pt') === 0;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-en]'), function (e) {
+      e.textContent = e.getAttribute(pt ? 'data-pt' : 'data-en');
+    });
+    if (pt) document.title = 'O que faz uma colheitadeira parar no meio da safra';
+  })();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="core.js"></script>
+<script src="sim.js"></script>
+</body>
+</html>

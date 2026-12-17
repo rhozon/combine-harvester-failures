@@ -1,0 +1,984 @@
+{
+ "world": "world-v1",
+ "scenario": "a",
+ "machines": 400,
+ "seed": 60000,
+ "train": {
+  "machines": 280,
+  "seasons": [
+   "2022/23",
+   "2023/24"
+  ],
+  "windows": 1557742,
+  "plugs": 8321
+ },
+ "test": {
+  "machines": 120,
+  "season": "2024/25",
+  "windows": 330276,
+  "plugs": 1595
+ },
+ "P1": {
+  "logit": {
+   "scores": {
+    "auc_next_window": 0.6113094631044484,
+    "auc_30min": 0.6103797579688539,
+    "integrated_brier": 0.009242228423202058,
+    "calibration_slope_30min": 0.8403778986347602
+   },
+   "penalized": false,
+   "converged": true,
+   "frailty_sd": 0.11321750985098249,
+   "warnings": []
+  },
+  "cloglog": {
+   "scores": {
+    "auc_next_window": 0.6113145465938957,
+    "auc_30min": 0.610382375430729,
+    "integrated_brier": 0.009242221471714293,
+    "calibration_slope_30min": 0.8404713539850786
+   },
+   "penalized": false,
+   "converged": true,
+   "frailty_sd": 0.11281949390684716,
+   "warnings": []
+  }
+ },
+ "P1_pairs_lagged": [
+  {
+   "pair": "rotor_pressure x belt_slip",
+   "product_coef": -0.0002976372262974847,
+   "product_z": -2.3108087359672784,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.0062,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "rotor_pressure x grain_moisture",
+   "product_coef": 2.0305109314090436e-05,
+   "product_z": 0.09360527888400101,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.00168,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "rotor_pressure x throughput_ratio",
+   "product_coef": -0.0012807408310618192,
+   "product_z": -0.3140103975454963,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.0,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "rotor_pressure x coolant_c",
+   "product_coef": -1.6438392068668138e-05,
+   "product_z": -0.0832956544306874,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.75484,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "rotor_pressure x screen_clog",
+   "product_coef": 3.132341811587388e-05,
+   "product_z": 0.5806087130069852,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.0001,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "rotor_pressure x oil_kpa",
+   "product_coef": -4.1756133250422725e-05,
+   "product_z": -1.5578084025336976,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 1e-05,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "rotor_pressure x engine_rpm",
+   "product_coef": -4.117816912574853e-05,
+   "product_z": -1.9765712234674917,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 2.5e-05,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "belt_slip x grain_moisture",
+   "product_coef": -0.0017180356725184872,
+   "product_z": -0.3147704874580907,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.044285,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "belt_slip x throughput_ratio",
+   "product_coef": 0.22013869713790374,
+   "product_z": 1.4443460190831292,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.004795,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "belt_slip x coolant_c",
+   "product_coef": -0.004894028265606248,
+   "product_z": -0.7591761763008884,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.00037,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "belt_slip x screen_clog",
+   "product_coef": 0.0008046367801337165,
+   "product_z": 0.6350682237820929,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.002255,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "belt_slip x oil_kpa",
+   "product_coef": 0.0007094355434493286,
+   "product_z": 0.7725903138998873,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.0,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "belt_slip x engine_rpm",
+   "product_coef": 0.001297003633387474,
+   "product_z": 1.7088555290979428,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.0,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "grain_moisture x throughput_ratio",
+   "product_coef": -0.004673910628621986,
+   "product_z": -0.09782572793935702,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.097445,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "grain_moisture x coolant_c",
+   "product_coef": 0.00015735736114407429,
+   "product_z": 0.09144266998574253,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.023005,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "grain_moisture x screen_clog",
+   "product_coef": 0.0006868516344947095,
+   "product_z": 1.8295454527292903,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 5e-06,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "grain_moisture x oil_kpa",
+   "product_coef": 9.950209189153561e-06,
+   "product_z": 0.03709204962696657,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.45948,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "grain_moisture x engine_rpm",
+   "product_coef": -0.0002829906648601108,
+   "product_z": -1.36394724894546,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.00021,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "throughput_ratio x coolant_c",
+   "product_coef": 0.06241770516596834,
+   "product_z": 1.4476649720560744,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.073395,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "throughput_ratio x screen_clog",
+   "product_coef": -0.016261159872504368,
+   "product_z": -1.45129604744391,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 2.5e-05,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "throughput_ratio x oil_kpa",
+   "product_coef": 0.014647223658890747,
+   "product_z": 2.0026127937580567,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.0,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "throughput_ratio x engine_rpm",
+   "product_coef": 0.0018346743523083883,
+   "product_z": 0.4478860568376961,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.17593,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "coolant_c x screen_clog",
+   "product_coef": 2.1213642113823594e-05,
+   "product_z": 0.11494602791411897,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.052385,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "coolant_c x oil_kpa",
+   "product_coef": -0.000581634124136442,
+   "product_z": -2.702767582770217,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.0001,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "coolant_c x engine_rpm",
+   "product_coef": 0.0002512349706750992,
+   "product_z": 1.1809993039450433,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.0,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "screen_clog x oil_kpa",
+   "product_coef": 6.144532346582408e-05,
+   "product_z": 1.149440167954149,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.004325,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "screen_clog x engine_rpm",
+   "product_coef": -2.915551768039255e-05,
+   "product_z": -0.682579949204083,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.003345,
+   "sign_disagrees": true
+  },
+  {
+   "pair": "oil_kpa x engine_rpm",
+   "product_coef": 2.4322101535897232e-05,
+   "product_z": 0.6765089505601117,
+   "ai_norton_mean": null,
+   "ai_norton_se": null,
+   "share_opposite_sign": 0.00115,
+   "sign_disagrees": true
+  }
+ ],
+ "pairs_on_truth_scale": [
+  {
+   "pair": "rotor_pressure x belt_slip",
+   "product_coef": 0.30883267344463433,
+   "product_z": 9.01323888497076,
+   "reri": 0.4650652475522306,
+   "reri_se": 0.048794076948274145
+  },
+  {
+   "pair": "rotor_pressure x grain_moisture",
+   "product_coef": -0.009608187009164118,
+   "product_z": -0.29354038574893043,
+   "reri": -0.06335353730301894,
+   "reri_se": 0.051469982331338
+  },
+  {
+   "pair": "rotor_pressure x throughput_ratio",
+   "product_coef": -0.0550127263075173,
+   "product_z": -1.56638451951623,
+   "reri": 0.21392171789851527,
+   "reri_se": 0.058436235173666445
+  },
+  {
+   "pair": "rotor_pressure x coolant_c",
+   "product_coef": -0.08447304388070434,
+   "product_z": -2.7205542978876105,
+   "reri": 0.01568935508480712,
+   "reri_se": 0.05445628753070198
+  },
+  {
+   "pair": "rotor_pressure x screen_clog",
+   "product_coef": -0.07940597236410508,
+   "product_z": -2.4906091275198223,
+   "reri": -0.008216978985399687,
+   "reri_se": 0.05678042728607136
+  },
+  {
+   "pair": "rotor_pressure x oil_kpa",
+   "product_coef": 0.07235164051452969,
+   "product_z": 1.9412504897142115,
+   "reri": 0.1351983202252916,
+   "reri_se": 0.06756974306509242
+  },
+  {
+   "pair": "rotor_pressure x engine_rpm",
+   "product_coef": -0.17290658916237484,
+   "product_z": -3.150403010170721,
+   "reri": -0.41942954097658175,
+   "reri_se": 0.07413481359692041
+  },
+  {
+   "pair": "belt_slip x grain_moisture",
+   "product_coef": -0.0475832202912455,
+   "product_z": -1.3932762481071117,
+   "reri": -0.05263367885060512,
+   "reri_se": 0.043000805027066574
+  },
+  {
+   "pair": "belt_slip x throughput_ratio",
+   "product_coef": 0.2891372161092085,
+   "product_z": 9.040235547289003,
+   "reri": 0.5770968549838308,
+   "reri_se": 0.051092138516734074
+  },
+  {
+   "pair": "belt_slip x coolant_c",
+   "product_coef": -0.010666772644312143,
+   "product_z": -0.3288810697011426,
+   "reri": 0.07546886437030603,
+   "reri_se": 0.04631690993900215
+  },
+  {
+   "pair": "belt_slip x screen_clog",
+   "product_coef": 0.028871199927900725,
+   "product_z": 0.8478078715990272,
+   "reri": 0.1139454356150886,
+   "reri_se": 0.049042420418827545
+  },
+  {
+   "pair": "belt_slip x oil_kpa",
+   "product_coef": 0.2897409123356732,
+   "product_z": 6.382814434593794,
+   "reri": 0.40891758990619864,
+   "reri_se": 0.06990357997168119
+  },
+  {
+   "pair": "belt_slip x engine_rpm",
+   "product_coef": -0.39068308467943813,
+   "product_z": -7.434358923153061,
+   "reri": -0.4417587745207809,
+   "reri_se": 0.04322435168079298
+  },
+  {
+   "pair": "grain_moisture x throughput_ratio",
+   "product_coef": 0.012497799040380503,
+   "product_z": 0.3608539299734655,
+   "reri": 0.12467483733256142,
+   "reri_se": 0.0651922900733511
+  },
+  {
+   "pair": "grain_moisture x coolant_c",
+   "product_coef": -0.14478684133784103,
+   "product_z": -3.4217803917821863,
+   "reri": -0.15784282885859446,
+   "reri_se": 0.055166390699670664
+  },
+  {
+   "pair": "grain_moisture x screen_clog",
+   "product_coef": -0.0650471078032881,
+   "product_z": -1.434488600030957,
+   "reri": -0.059299911204674025,
+   "reri_se": 0.05612924104737656
+  },
+  {
+   "pair": "grain_moisture x oil_kpa",
+   "product_coef": 0.07581961017520138,
+   "product_z": 1.8610181148952936,
+   "reri": 0.07301507506978336,
+   "reri_se": 0.04158711416221252
+  },
+  {
+   "pair": "grain_moisture x engine_rpm",
+   "product_coef": 0.05939451735510165,
+   "product_z": 1.3723667082955895,
+   "reri": 0.02508629914851043,
+   "reri_se": 0.03510603708202331
+  },
+  {
+   "pair": "throughput_ratio x coolant_c",
+   "product_coef": -0.09679484399504716,
+   "product_z": -3.0984357640013185,
+   "reri": -0.039972481345058195,
+   "reri_se": 0.05319459314329191
+  },
+  {
+   "pair": "throughput_ratio x screen_clog",
+   "product_coef": -0.092108905815301,
+   "product_z": -2.9044726605411797,
+   "reri": -0.0951168515934965,
+   "reri_se": 0.05292635073299235
+  },
+  {
+   "pair": "throughput_ratio x oil_kpa",
+   "product_coef": -0.01242592956780569,
+   "product_z": -0.34408850578243066,
+   "reri": -0.044019077374057955,
+   "reri_se": 0.06151023630825253
+  },
+  {
+   "pair": "throughput_ratio x engine_rpm",
+   "product_coef": -0.15004824197407413,
+   "product_z": -1.928884572685722,
+   "reri": -0.3681745046855021,
+   "reri_se": 0.11139523749407074
+  },
+  {
+   "pair": "coolant_c x screen_clog",
+   "product_coef": 0.05072061338315066,
+   "product_z": 1.3646564576817612,
+   "reri": 0.07562463548628344,
+   "reri_se": 0.04352146281166047
+  },
+  {
+   "pair": "coolant_c x oil_kpa",
+   "product_coef": -0.0200075894377316,
+   "product_z": -0.31081929114691176,
+   "reri": -0.021987972940750233,
+   "reri_se": 0.08349544608530185
+  },
+  {
+   "pair": "coolant_c x engine_rpm",
+   "product_coef": -0.24035932275428626,
+   "product_z": -3.9911893162819836,
+   "reri": -0.28773324889035595,
+   "reri_se": 0.04957310770010114
+  },
+  {
+   "pair": "screen_clog x oil_kpa",
+   "product_coef": -0.11982312016841265,
+   "product_z": -2.5340418300625958,
+   "reri": -0.13846831559473102,
+   "reri_se": 0.0506745503468016
+  },
+  {
+   "pair": "screen_clog x engine_rpm",
+   "product_coef": -0.11054116841352267,
+   "product_z": -2.2377852792350152,
+   "reri": -0.14693561773461028,
+   "reri_se": 0.0409512492291683
+  },
+  {
+   "pair": "oil_kpa x engine_rpm",
+   "product_coef": 0.12125722401194634,
+   "product_z": 2.7920708397599645,
+   "reri": 0.10106076391094593,
+   "reri_se": 0.032775676718002106
+  },
+  {
+   "pair": "fan_rpm x rotor_pressure",
+   "product_coef": -0.07687186063530256,
+   "product_z": -2.207042165036437,
+   "reri": -0.0894100718885871,
+   "reri_se": 0.06066551940819958
+  },
+  {
+   "pair": "fan_rpm x belt_slip",
+   "product_coef": -0.046438934967000564,
+   "product_z": -1.1927444905751705,
+   "reri": -0.042620394639493527,
+   "reri_se": 0.05143888921617774
+  },
+  {
+   "pair": "fan_rpm x grain_moisture",
+   "product_coef": -0.019941214140150834,
+   "product_z": -0.4991863386205902,
+   "reri": -0.018865348744456334,
+   "reri_se": 0.042428528213105374
+  },
+  {
+   "pair": "fan_rpm x throughput_ratio",
+   "product_coef": -0.050515896471513506,
+   "product_z": -1.4633990568855906,
+   "reri": -0.04986530502749868,
+   "reri_se": 0.06040618907343152
+  },
+  {
+   "pair": "fan_rpm x coolant_c",
+   "product_coef": -0.018030869185475615,
+   "product_z": -0.4827810249726121,
+   "reri": -0.011641286773914284,
+   "reri_se": 0.04750654919583954
+  },
+  {
+   "pair": "fan_rpm x screen_clog",
+   "product_coef": 0.026768769590443203,
+   "product_z": 0.7063564609387285,
+   "reri": 0.038487941382308724,
+   "reri_se": 0.04498901004889263
+  },
+  {
+   "pair": "fan_rpm x oil_kpa",
+   "product_coef": 0.003368568902434331,
+   "product_z": 0.0828804530973944,
+   "reri": 0.001577580451718189,
+   "reri_se": 0.039454240569450474
+  },
+  {
+   "pair": "fan_rpm x engine_rpm",
+   "product_coef": 0.02412723728706807,
+   "product_z": 0.5299985251643241,
+   "reri": 0.009862778306603976,
+   "reri_se": 0.0352072034513535
+  },
+  {
+   "pair": "sieve_mm x rotor_pressure",
+   "product_coef": -0.0008156668861922876,
+   "product_z": -0.02377191864309142,
+   "reri": 0.025197145621385197,
+   "reri_se": 0.05955530164529227
+  },
+  {
+   "pair": "sieve_mm x belt_slip",
+   "product_coef": -0.01179019529474808,
+   "product_z": -0.3160997667793408,
+   "reri": -0.003093849933487794,
+   "reri_se": 0.04874651407169957
+  },
+  {
+   "pair": "sieve_mm x grain_moisture",
+   "product_coef": -0.031777008423363375,
+   "product_z": -0.7876278790337159,
+   "reri": -0.03155843218962365,
+   "reri_se": 0.04261862243772231
+  },
+  {
+   "pair": "sieve_mm x throughput_ratio",
+   "product_coef": -0.01035837776579398,
+   "product_z": -0.3030771907938247,
+   "reri": 0.004565966405607662,
+   "reri_se": 0.059278674627690764
+  },
+  {
+   "pair": "sieve_mm x coolant_c",
+   "product_coef": 0.008773400537775108,
+   "product_z": 0.23581437848448053,
+   "reri": 0.020961008350348635,
+   "reri_se": 0.047455624203988696
+  },
+  {
+   "pair": "sieve_mm x screen_clog",
+   "product_coef": 0.003902297284409932,
+   "product_z": 0.10264627139792586,
+   "reri": 0.010682162030308782,
+   "reri_se": 0.044762935301027054
+  },
+  {
+   "pair": "sieve_mm x oil_kpa",
+   "product_coef": -0.01871116158555903,
+   "product_z": -0.45806736614126947,
+   "reri": -0.019557814054443713,
+   "reri_se": 0.03932001825836233
+  },
+  {
+   "pair": "sieve_mm x engine_rpm",
+   "product_coef": -0.00916320544372963,
+   "product_z": -0.20030689716776245,
+   "reri": -0.014684380547966565,
+   "reri_se": 0.0349343448853093
+  },
+  {
+   "pair": "fan_rpm x sieve_mm",
+   "product_coef": 0.12016683534591786,
+   "product_z": 3.225884966565026,
+   "reri": 0.12531497574709388,
+   "reri_se": 0.03894150651488023
+  }
+ ],
+ "P2": {
+  "AG": {
+   "hazard_ratios": {
+    "rotor_pressure_l1": 1.0027773260815405,
+    "belt_slip_l1": 0.986142040311184,
+    "throughput_ratio_l1": 3.064605262945934,
+    "grain_moisture_l1": 0.9969422024153677,
+    "engine_load_l1": 1.0097085868877769,
+    "rotor_pressure_d10": 0.9974713933253504,
+    "plug_rate_season": 34.316292235462384,
+    "soy": 1.037982791031088,
+    "axial": 1.0172365310398777,
+    "hour": 0.9959030022070181
+   },
+   "events": 3644,
+   "auc_hour_block": 0.5808342964003732
+  },
+  "PWP": {
+   "hazard_ratios": {
+    "rotor_pressure_l1": 1.002760268375481,
+    "belt_slip_l1": 0.9896299331077171,
+    "throughput_ratio_l1": 3.0283862562362565,
+    "grain_moisture_l1": 0.9967473909946954,
+    "engine_load_l1": 1.0096584551104288,
+    "rotor_pressure_d10": 0.997486127175492,
+    "plug_rate_season": 59.97828542610132,
+    "soy": 1.0370531167567898,
+    "axial": 1.0150627487718404,
+    "hour": 0.9958066700128825
+   },
+   "events": 3644,
+   "auc_hour_block": 0.5806676876354231
+  },
+  "cause_specific": {
+   "belt": {
+    "events": 61,
+    "hazard_ratios": {
+     "engine_load_m30": 1.0016421837465082,
+     "coolant_c_l1": 1.002255784896884,
+     "oil_kpa_l1": 0.9984116170966973,
+     "hydro_oil_c_l1": 1.0057337178456387,
+     "h_since_failure_f": 0.9998951312873444,
+     "axial": 0.9902766701808688
+    }
+   },
+   "bearing": {
+    "events": 40,
+    "hazard_ratios": {
+     "engine_load_m30": 1.0006728584329445,
+     "coolant_c_l1": 1.0014481683947105,
+     "oil_kpa_l1": 0.9995494611996187,
+     "hydro_oil_c_l1": 1.006250658754765,
+     "h_since_failure_f": 1.0000318895673752,
+     "axial": 1.0208922481677696
+    }
+   },
+   "engine_cooling": {
+    "events": 52,
+    "hazard_ratios": {
+     "engine_load_m30": 1.0017428938458437,
+     "coolant_c_l1": 1.0072731824770478,
+     "oil_kpa_l1": 0.9983593542056761,
+     "hydro_oil_c_l1": 1.0060403746439235,
+     "h_since_failure_f": 1.0001843550754745,
+     "axial": 1.031370638965147
+    }
+   },
+   "knife": {
+    "events": 34,
+    "hazard_ratios": {
+     "engine_load_m30": 0.9978827395784147,
+     "coolant_c_l1": 1.0033364554595476,
+     "oil_kpa_l1": 1.0003776931893027,
+     "hydro_oil_c_l1": 1.0048994063930825,
+     "h_since_failure_f": 0.9997514317545733,
+     "axial": 1.0340630743882133
+    }
+   },
+   "hydrostatic": {
+    "events": 25,
+    "hazard_ratios": {
+     "engine_load_m30": 0.9980706084683184,
+     "coolant_c_l1": 0.9996893815603887,
+     "oil_kpa_l1": 0.9993741684159695,
+     "hydro_oil_c_l1": 1.0014960286833177,
+     "h_since_failure_f": 1.00003360588163,
+     "axial": 1.0098721594331483
+    }
+   },
+   "concave": {
+    "events": 23,
+    "hazard_ratios": {
+     "engine_load_m30": 1.0003810746903543,
+     "coolant_c_l1": 1.0012447363302275,
+     "oil_kpa_l1": 0.9997940307305557,
+     "hydro_oil_c_l1": 1.0018239376152323,
+     "h_since_failure_f": 0.9999688480919889,
+     "axial": 1.0269785857055438
+    }
+   }
+  },
+  "fine_gray": {
+   "belt": {
+    "events": 51,
+    "sub_hazard_ratios": {
+     "axial": 0.767523580388146,
+     "capacity": 1.0218774842890357,
+     "review_full": 0.5797270787292012
+    }
+   },
+   "bearing": {
+    "events": 30,
+    "sub_hazard_ratios": {
+     "axial": 2.3506181106167956,
+     "capacity": 1.0534919999617713,
+     "review_full": 0.7728653772940408
+    }
+   },
+   "engine_cooling": {
+    "events": 46,
+    "sub_hazard_ratios": {
+     "axial": 1.5198133171986266,
+     "capacity": 1.0263260035663107,
+     "review_full": 0.879575385631809
+    }
+   },
+   "knife": {
+    "events": 21,
+    "sub_hazard_ratios": {
+     "axial": 1.192367588331244,
+     "capacity": 0.9833121442822321,
+     "review_full": 0.9045871134723001
+    }
+   },
+   "hydrostatic": {
+    "events": 26,
+    "sub_hazard_ratios": {
+     "axial": 0.9374114450895575,
+     "capacity": 1.0613873724710199,
+     "review_full": 0.35302104558688546
+    }
+   },
+   "concave": {
+    "events": 20,
+    "sub_hazard_ratios": {
+     "axial": 2.335101309836228,
+     "capacity": 1.0826092091632533,
+     "review_full": 0.6818359475078305
+    }
+   }
+  }
+ },
+ "P3": {
+  "scores": {
+   "auc_next_window": 0.6123529899916584,
+   "auc_30min": 0.6062365299278065,
+   "integrated_brier": 0.009246572022003503,
+   "calibration_slope_30min": 0.7458951351652864
+  },
+  "shap_pairs": [
+   {
+    "a": "throughput_target_l1",
+    "b": "rain_forecast",
+    "strength": 0.04855436516603159,
+    "pair": "throughput_target x rain_forecast"
+   },
+   {
+    "a": "loss_rotor_l1",
+    "b": "rain_forecast",
+    "strength": 0.019653971588399072,
+    "pair": "loss_rotor x rain_forecast"
+   },
+   {
+    "a": "throughput_target_l1",
+    "b": "hour",
+    "strength": 0.015563295656296147,
+    "pair": "throughput_target x hour"
+   },
+   {
+    "a": "h_since_plug",
+    "b": "plug_rate_season",
+    "strength": 0.012938311866452702,
+    "pair": "h_since_plug x plug_rate_season"
+   },
+   {
+    "a": "hour",
+    "b": "rain_forecast",
+    "strength": 0.012540873007044186,
+    "pair": "hour x rain_forecast"
+   },
+   {
+    "a": "throughput_target_l1",
+    "b": "plug_rate_season",
+    "strength": 0.011346903847269565,
+    "pair": "throughput_target x plug_rate_season"
+   },
+   {
+    "a": "loss_rotor_l1",
+    "b": "throughput_target_l1",
+    "strength": 0.010790643275835426,
+    "pair": "loss_rotor x throughput_target"
+   },
+   {
+    "a": "throughput_ratio_l1",
+    "b": "throughput_target_l1",
+    "strength": 0.010425414526798628,
+    "pair": "throughput_ratio x throughput_target"
+   },
+   {
+    "a": "plug_rate_season",
+    "b": "rain_forecast",
+    "strength": 0.009096977684060991,
+    "pair": "plug_rate_season x rain_forecast"
+   },
+   {
+    "a": "sieve_mm_l1",
+    "b": "concave_mm_l1",
+    "strength": 0.008889231965677993,
+    "pair": "sieve_mm x concave_mm"
+   }
+  ]
+ },
+ "P4": {
+  "rules": [
+   {
+    "rule": "loss_rotor_l1 > 41.528 and throughput_target_l1 > 0.973",
+    "alarm_share": 0.0686789230825128,
+    "precision_30min": 0.026187012299960323,
+    "recall_30min": 0.12943996513401612,
+    "events_warned_10min": 0.23072100313479624,
+    "false_alarms_per_day": 1.5447536037546095
+   },
+   {
+    "rule": "rotor_pressure_m30 > 140.692 and throughput_target_l1 > 0.973",
+    "alarm_share": 0.08062953408664268,
+    "precision_30min": 0.02662410814870447,
+    "recall_30min": 0.15449989104380038,
+    "events_warned_10min": 0.23510971786833856,
+    "false_alarms_per_day": 1.2686892390211197
+   },
+   {
+    "rule": "rotor_pressure_l1 > 133.985 and throughput_target_l1 > 0.973",
+    "alarm_share": 0.08415083142583779,
+    "precision_30min": 0.02615766559925161,
+    "recall_30min": 0.15842231422967967,
+    "events_warned_10min": 0.24200626959247648,
+    "false_alarms_per_day": 1.372276231981227
+   }
+  ]
+ },
+ "alarms": {
+  "P1_logit": {
+   "threshold": 0.010563415406127832,
+   "alarm_share": 0.0421041795346922,
+   "events_warned_10min": 0.16489028213166143,
+   "median_lead_min": 50.0,
+   "false_alarms_per_day": 0.9857525980556486,
+   "downtime_avoided_h_per_100_days_upper": -6.20852664890993
+  },
+  "P3_lgbm": {
+   "threshold": 0.030273134092119562,
+   "alarm_share": 0.05793639259286173,
+   "events_warned_10min": 0.18683385579937303,
+   "median_lead_min": 50.0,
+   "false_alarms_per_day": 1.0103922225947033,
+   "downtime_avoided_h_per_100_days_upper": -5.7073220524343355
+  }
+ },
+ "interaction_recovery": {
+  "P1_product_coefficient": {
+   "found": [
+    "belt_slip x engine_rpm x [-]",
+    "belt_slip x oil_kpa x [+]",
+    "belt_slip x throughput_ratio x [+]",
+    "coolant_c x engine_rpm x [-]",
+    "grain_moisture x coolant_c x [-]",
+    "rotor_pressure x belt_slip x [+]"
+   ],
+   "precision": 1.0,
+   "recall": 0.35294117647058826
+  },
+  "P1_reri": {
+   "found": [
+    "belt_slip x engine_rpm x [-]",
+    "belt_slip x oil_kpa x [+]",
+    "belt_slip x throughput_ratio x [+]",
+    "coolant_c x engine_rpm x [-]",
+    "rotor_pressure x belt_slip x [+]",
+    "rotor_pressure x engine_rpm x [-]",
+    "rotor_pressure x throughput_ratio x [+]",
+    "screen_clog x engine_rpm x [-]",
+    "throughput_ratio x engine_rpm x [-]"
+   ],
+   "precision": 1.0,
+   "recall": 0.5294117647058824
+  },
+  "P1_ai_norton_lagged": {
+   "found": [],
+   "precision": null,
+   "recall": 0.0
+  },
+  "P3_shap_top10_unsigned": {
+   "found": [
+    "h_since_plug x plug_rate_season",
+    "hour x rain_forecast",
+    "loss_rotor x rain_forecast",
+    "loss_rotor x throughput_target",
+    "plug_rate_season x rain_forecast",
+    "sieve_mm x concave_mm",
+    "throughput_ratio x throughput_target",
+    "throughput_target x hour",
+    "throughput_target x plug_rate_season",
+    "throughput_target x rain_forecast"
+   ],
+   "precision": 0.0,
+   "recall": 0.0
+  },
+  "true": [
+   "belt_slip x engine_rpm x [-]",
+   "belt_slip x oil_kpa x [+]",
+   "belt_slip x throughput_ratio x [+]",
+   "coolant_c x engine_rpm x [-]",
+   "coolant_c x screen_clog x [+]",
+   "grain_moisture x coolant_c x [-]",
+   "grain_moisture x oil_kpa x [+]",
+   "grain_moisture x screen_clog x [-]",
+   "grain_moisture x throughput_ratio x [+]",
+   "rotor_pressure x belt_slip x [+]",
+   "rotor_pressure x engine_rpm x [-]",
+   "rotor_pressure x oil_kpa x [+]",
+   "rotor_pressure x throughput_ratio x [+]",
+   "screen_clog x engine_rpm x [-]",
+   "screen_clog x oil_kpa x [-]",
+   "throughput_ratio x engine_rpm x [-]",
+   "throughput_ratio>0.9 x straw_moisture>22 x green_stem>0.2 x [+]"
+  ],
+  "rule": "truth: RERI on the next 30 minutes beyond the Bonferroni t band and at least 0.1 in size, with its sign; methods: Bonferroni z, same size floor where on the RERI scale"
+ },
+ "seconds": {
+  "simulate": 137.8,
+  "features": 15.1,
+  "p1": 1199.8,
+  "pairs": 348.5,
+  "p3": 233.8,
+  "p4": 22.7,
+  "p2": 155.2
+ },
+ "files": {
+  "rotor/__init__.py": "7d4680a27fc8e96674bea46da21263d0a96c4d304a328d031f390ede2ae4a144",
+  "rotor/crop.py": "ee4ec77eea85d1d334180296acf2998f89c14f6b9d67abb985379e38720ea16a",
+  "rotor/estimands.py": "2c94739fedad2ee14ba1257076709d00f26940a63e34033f52cf002a194d41e3",
+  "rotor/machine.py": "023c2f9730be2bf49368578f1b45e82c429c276ea2c4b25451c29d474c43e8d4",
+  "rotor/metrics.py": "a0044b572acbddf63c9d690e01068cfca5ea0b41b2871d85380c82fe1a006681",
+  "rotor/operator.py": "bcff88f9312dca2449a3a64a7c4ac58869e7f171a3379660f6e695300afb9c63",
+  "rotor/policies.py": "189164cea573ab4e5c7a1928c4d6fc5f4e591bc678a06f49741d3f42f32d6a3b",
+  "rotor/predict.py": "d060feaea81b40c1ce6542b637b93b844f332377f4fdcaf58996935916017d10",
+  "rotor/rng.py": "af0b08dd31d58dbc173b4bed7e855c461f7ea59fddb18f5a8b4fcf10a75524df",
+  "rotor/rules.py": "f8931f4724e88a668960e1f0e203ee29ee49ea30c9416c5abca205512ceec60b",
+  "rotor/sensors.py": "f1fe4ab36881c82dc77308bea4209e6e45763b72583449bbb4989450379e851e",
+  "rotor/types.py": "f272ecaee639698f1101bd33116d2b4df401765a997ffc6fa490f1dfa6351dcf",
+  "rotor/weather.py": "8891cfa7b8c1b79edcd24109e150259c226f6a95e35bd6c1a1b29f5b4febc808",
+  "rotor/world.py": "ab19f31953f919e225ea827daa110e235c156f2cf2b3222456d5c3087eced305",
+  "configs/world.yaml": "b41bbd5e732900517b74e70b59daea8c4d55d74963a840c36fb15ae674ce011b",
+  "configs/calendar.yaml": "cde78750b069045e2affec89dcf36b50ccff8e7702388da3c3c3ff77a1940b37",
+  "public/weather_daily.csv": "608b579654feef413f70a09d6b4b5968ea3db68bfabb9866e8b0de2cd3cba218"
+ }
+}

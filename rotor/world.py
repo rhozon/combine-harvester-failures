@@ -31,8 +31,9 @@ CROPS = ("soy", "corn")
 MUNIS = ("sorriso", "rio_verde", "cascavel", "cruz_alta")
 WEAR_COLS = tuple(f"wear_{c}" for c in M.COMPONENTS)
 
+HAZARD_COLS = ("haz_plug",) + tuple(f"haz_{k}" for k in M.FAILURES)   # true expected events per window
 HIDDEN_WINDOWS = ("straw_moisture", "green_stem", "skill", "capacity_eff", "ratio_eff", "load",
-                  "loss_sc", "mog_ratio", "stones", "grain_damage", "clog", "telemetry_gap")
+                  "loss_sc", "mog_ratio", "stones", "grain_damage", "clog", "telemetry_gap") + HAZARD_COLS
 HIDDEN_MACHINES = ("management",)
 HIDDEN_EVENTS = ("repaired_to", "wear_before")
 HIDDEN_DAYS = WEAR_COLS
@@ -221,7 +222,7 @@ F32 = ("throughput_target", "throughput", "ground_speed", "rotor_rpm", "concave_
        "belt_slip", "grain_moisture", "area_ha", "straw_moisture", "green_stem", "skill", "capacity_eff",
        "ratio_eff", "load", "loss_sc", "mog_ratio", "yield_sc_ha", "header_width", "rh_day", "tmax", "tmin",
        "rain_mm", "rain_prev", "wind", "field_km", "grain_damage", "clog") + tuple(
-           c for c in SN.CHANNELS if c != "dtc")
+           c for c in SN.CHANNELS if c != "dtc") + HAZARD_COLS
 I8 = ("rain_forecast", "plug", "after_downtime", "auto_feed", "stones", "telemetry_gap")
 # Per-window draws, one hash call per slot: the first N_NORMAL columns become standard normals.
 SLOT_COLS = ("density", "operator", "pressure", "slip", "grain_moisture") + SN.CHANNELS + (
@@ -370,7 +371,9 @@ def simulate(cfg: WorldConfig, seed: int, policy=None, n_machines: int | None = 
             over = policy({"level": "day", "machine_id": mA, "crop": cc, "slot_hours": slot_hours,
                            "expected_straw": exp_straw, "rain_forecast": rain_fc, "start_hour": start,
                            "end_hour": end, "target_base": base, "blow_every_h": blow_h, "auto_feed": auto,
-                           "auto_feed_capable": capable[A], "rotor_rpm_offset": rpm - rpm_rec[cc]})
+                           "auto_feed_capable": capable[A], "rotor_rpm_offset": rpm - rpm_rec[cc],
+                           "days_into_window": days_into, "axial": axial_all[A],
+                           "power_class": machines.power_class.to_numpy()[A]})
             start = over.get("start_hour", start)
             end = over.get("end_hour", end)
             blow_h = np.asarray(over.get("blow_every_h", blow_h), float)
@@ -494,7 +497,8 @@ def simulate(cfg: WorldConfig, seed: int, policy=None, n_machines: int | None = 
                     "ratio_eff": ratio, "load": ld, "loss_sc": loss, "mog_ratio": mog[i], "yield_sc_ha": yld[i],
                     "header_width": width[i], "rh_day": rh[i], "tmax": tmax[i], "tmin": tmin[i], "rain_mm": rain[i],
                     "rain_prev": rain_prev[i], "wind": wind[i], "field_km": field_km[i], "stones": stones[i],
-                    "grain_damage": dmg, "clog": clog[i], "telemetry_gap": gap, **ch}
+                    "grain_damage": dmg, "clog": clog[i], "telemetry_gap": gap, "haz_plug": h_plug,
+                    **{f"haz_{k}": haz[k] for k in M.FAILURES}, **ch}
             for k, v in vals.items():
                 rec[k].append(np.asarray(v, np.float32) if k in F32 else v)
             rec["d"].append(np.full(len(i), d, np.int32))
@@ -582,7 +586,7 @@ def _ts(dates, d, slot, slot_hours):
     day = dates.values[d] if len(d) else np.array([], "datetime64[ns]")
     if not len(d):
         return day, day
-    return day, day + (slot_hours[slot] * 3600).astype("int64").astype("timedelta64[s]")
+    return day, day + np.rint(slot_hours[slot] * 3600).astype("int64").astype("timedelta64[s]")
 
 
 def _assemble(machines, rec, ev, dayrec, dates, season_lab, slot_hours, cfg, seed) -> World:

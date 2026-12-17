@@ -158,3 +158,11 @@ def test_knife_combination_is_super_additive():
 def test_full_world_size(cfg):
     n = len(simulate(cfg, 3, n_machines=400).windows)
     assert 2.8e6 <= n <= 4.2e6
+
+
+def test_window_timestamps_on_ten_minute_grid(cfg):
+    from rotor.world import simulate
+    w = simulate(cfg, 3, n_machines=10, seasons=("2023/24",))
+    ts = w.windows.ts
+    assert (ts == ts.dt.floor("10min")).all()
+    assert (w.events.ts == w.events.ts.dt.floor("10min")).all()

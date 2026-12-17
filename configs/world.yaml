@@ -250,6 +250,31 @@ base:
     repair_lo: 0.15               # share of pre-failure wear left after the repair
     repair_hi: 0.50
     repair_mgmt: 0.05
+  truth:
+    high_quantile: 0.8            # a sensor state is "high" above this quantile within crop
+    rated_kmh: 7.0                # nominal work rate for hectare-equivalents: header width x 7 km/h
+    rmst_tau_h: 250.0             # operating hours for the restricted mean time to the first failure
+    fail_horizon_h: 50.0
+    null_pairs:                   # fan speed and sieve opening reach no plug or failure in the generator
+      - [fan_rpm, rotor_pressure]
+      - [fan_rpm, belt_slip]
+      - [fan_rpm, grain_moisture]
+      - [fan_rpm, throughput_ratio]
+      - [fan_rpm, coolant_c]
+      - [fan_rpm, screen_clog]
+      - [fan_rpm, oil_kpa]
+      - [fan_rpm, engine_rpm]
+      - [sieve_mm, rotor_pressure]
+      - [sieve_mm, belt_slip]
+      - [sieve_mm, grain_moisture]
+      - [sieve_mm, throughput_ratio]
+      - [sieve_mm, coolant_c]
+      - [sieve_mm, screen_clog]
+      - [sieve_mm, oil_kpa]
+      - [sieve_mm, engine_rpm]
+      - [fan_rpm, sieve_mm]
+    trios:                        # planted combinations, with the generator's own thresholds
+      combo1: [[throughput_ratio, 0.9], [straw_moisture, 22.0], [green_stem, 0.2]]
 
 scenarios:
   a: {}

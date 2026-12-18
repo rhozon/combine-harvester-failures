@@ -153,6 +153,18 @@ def test_blocks_name_a_planted_trio(tree):
         "- Alimentação acima de 0,9, umidade da palha acima de 22% e haste verde acima de 0,2: mais que aditivo")
 
 
+def test_blocks_say_which_crops_the_data_quality_slice_cut(tree):
+    _put(tree, "configs/world.yaml", "base:\n  seasons: ['2022/23']\n  crops:\n    soy: {}\n    corn: {}\n")
+    _put(tree, "results/causal/world-v1_a.json", {"etl_bias": {"slice": {"machines": 20, "crops": ["corn"]}}})
+    assert blocks(tree, "en")["etl_crops"] == ("The comparison of the careful and careless pipelines applies to corn "
+                                               "only; soybeans were outside the cut.")
+    assert blocks(tree, "pt")["etl_crops"] == ("A comparação entre o pipeline cuidadoso e o descuidado vale só para o "
+                                               "milho; a soja ficou fora do recorte.")
+    _put(tree, "results/causal/world-v1_a.json", {"etl_bias": {"slice": {"crops": ["corn", "soy"]}}})
+    assert blocks(tree, "en")["etl_crops"] == "The cut covers soybeans and corn."
+    assert blocks(tree, "pt")["etl_crops"] == "O recorte cobre a soja e o milho."
+
+
 def test_main_writes_the_readme_and_both_case_pages(tree, monkeypatch):
     from scripts import page_numbers
     _put(tree, "docs/templates/README.md.tmpl", "R {truth_thr:.2f} {n_tests:d}")

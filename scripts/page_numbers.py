@@ -193,7 +193,37 @@ def blocks(root: Path | str = ".", lang: str = "en", world: str = "world-v1", sc
             joint = " and " if lang == "en" else " e "
             lines.append(f"- {', '.join(names[:-1])}{joint}{names[-1]}: {_SIGN[sign.strip('[]')][i]}")
         out["planted_pairs"] = "\n".join(lines)
+    cut = ((_load(Path(root) / "results" / "causal" / f"{world}_{scenario}.json") or {})
+           .get("etl_bias", {}).get("slice", {}).get("crops"))
+    if cut:
+        crops = list(yaml.safe_load((Path(root) / "configs" / "world.yaml").read_text(encoding="utf-8"))
+                     ["base"]["crops"])
+        out["etl_crops"] = _crop_sentence(cut, crops, lang)
     return out
+
+
+CROP_NAMES = {"soy": ("soybeans", "a soja"), "corn": ("corn", "o milho")}
+_EN_PLURAL = {"soy"}
+
+
+def _crop_sentence(cut: list, crops: list, lang: str) -> str:
+    """Which crops the data-quality slice cut, and which of the world's crops it left out."""
+    en = lang == "en"
+    inside = [c for c in crops if c in cut]
+    outside = [c for c in crops if c not in cut]
+
+    def names(cs):
+        return (" and " if en else " e ").join(CROP_NAMES[c][0 if en else 1] for c in cs)
+
+    if not outside:
+        return f"The cut covers {names(inside)}." if en else f"O recorte cobre {names(inside)}."
+    if en:
+        verb = "were" if len(outside) > 1 or outside[0] in _EN_PLURAL else "was"
+        return (f"The comparison of the careful and careless pipelines applies to {names(inside)} only; "
+                f"{names(outside)} {verb} outside the cut.")
+    verb = "ficaram" if len(outside) > 1 else "ficou"
+    return (f"A comparação entre o pipeline cuidadoso e o descuidado vale só para {names(inside)}; "
+            f"{names(outside)} {verb} fora do recorte.")
 
 
 def render(template: str, root: Path | str = ".", lang: str = "en", extra: dict | None = None) -> str:

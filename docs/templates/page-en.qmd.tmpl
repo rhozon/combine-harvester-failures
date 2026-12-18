@@ -234,7 +234,8 @@ Each change breaks a different method, and no column is right in every row.
 A real CAN log arrives with gaps, stuck and out-of-range sensors, duplicated and out-of-order frames, cleared fault
 codes, an uncalibrated mass flow, a drifting moisture sensor and a header swapped between machines. The same
 estimators ran on {etl_slice_machines:d} machines over {etl_slice_days:d} days of raw frames with {etl_slice_defect_rate:%0}
-of each defect, once through a careful pipeline and once through a careless one. The careless pipeline moved the
+of each defect, once through a careful pipeline and once through a careless one.
+[[etl_crops]] The careless pipeline moved the
 causal-graph estimate by {etl_diff_c2:+.2f} plugs per 100 hours, the marginal structural model by {etl_diff_c4:+.2f} and
 the g-formula by {etl_diff_c5:+.2f}.
 :::

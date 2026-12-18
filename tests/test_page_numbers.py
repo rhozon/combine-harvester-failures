@@ -121,7 +121,8 @@ def test_numbers_reads_the_careful_and_careless_etl_runs(tree):
 
 
 def test_numbers_reads_etl_errors_c2_sets_power_classes_and_shap_within_candidates(tree):
-    _put(tree, "configs/world.yaml", "base:\n  seasons: ['2022/23']\n  power_class:\n    share: [0.2, 0.3, 0.3, 0.2]\n")
+    _put(tree, "configs/world.yaml", "base:\n  seasons: ['2022/23']\n  power_class:\n    share: [0.2, 0.3, 0.3, 0.2]\n"
+                                     "  plug:\n    downtime_min: [20.0, 60.0]\n")
     _put(tree, "results/causal/world-v1_a.json", {"etl_bias": {
         "careful": {"C2": {"value": 0.88, "se": 0.53}}, "careless": {"C2": {"value": 0.39, "se": 0.59}}}})
     _put(tree, "results/causal/world-v1_a_c2_sets.json", {"truth": 2.03, "variants": {
@@ -135,7 +136,7 @@ def test_numbers_reads_etl_errors_c2_sets_power_classes_and_shap_within_candidat
     assert n["etl_careful_c2_se"] == 0.53 and n["etl_careless_c2_se"] == 0.59
     assert n["c2set_truth"] == 2.03 and n["c2set_shipped_value"] == 1.56
     assert n["c2set_graph_crop_state_lo"] == 1.76 and n["c2set_graph_crop_state_hi"] == 2.04
-    assert n["n_power_classes"] == 4
+    assert n["n_power_classes"] == 4 and (n["plug_min_lo"], n["plug_min_hi"]) == (20.0, 60.0)
     assert n["rec_shapc_n"] == 2 and n["rec_shapc_tp"] == 1
 
 

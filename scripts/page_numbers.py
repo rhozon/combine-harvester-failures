@@ -82,6 +82,10 @@ def numbers(root: Path | str = ".", world: str = "world-v1", scenario: str = "a"
     _put(out, "n_seasons", len(cfg["base"]["seasons"]))
     if cfg["base"].get("power_class"):
         _put(out, "n_power_classes", len(cfg["base"]["power_class"]["share"]))
+    lo_hi = (cfg["base"].get("plug") or {}).get("downtime_min")
+    if isinstance(lo_hi, list) and len(lo_hi) == 2:
+        _put(out, "plug_min_lo", lo_hi[0])
+        _put(out, "plug_min_hi", lo_hi[1])
     tdir = root / "results" / "truth" / world
     man = _load(tdir / "manifest.json") or {}
     _put(out, "n_machines", man.get("args", {}).get("machines"))

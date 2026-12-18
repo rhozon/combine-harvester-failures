@@ -125,7 +125,7 @@ def test_numbers_reads_etl_errors_c2_sets_power_classes_and_shap_within_candidat
                                      "  plug:\n    downtime_min: [20.0, 60.0]\n")
     _put(tree, "results/causal/world-v1_a.json", {"etl_bias": {
         "careful": {"C2": {"value": 0.88, "se": 0.53}}, "careless": {"C2": {"value": 0.39, "se": 0.59}}}})
-    _put(tree, "results/causal/world-v1_a_c2_sets.json", {"truth": 2.03, "variants": {
+    _put(tree, "results/causal/world-v1_a_c2_sets.json", {"truth": {"value": 2.03, "mcse": 0.02}, "variants": {
         "shipped": {"value": 1.56, "se": 0.06, "ci": [1.44, 1.67]},
         "graph_crop_state": {"value": 1.9, "se": 0.07, "ci": [1.76, 2.04]}}})
     _put(tree, "results/prediction/world-v1_a.json", {"P1": {"logit": {"scores": {}}}, "P3": {"scores": {}},

@@ -179,8 +179,9 @@ def test_msm_sequential_weights_recover_sustained_effect_under_feedback():
 def test_world_v1_scenario_a_large():
     """The design's acceptance test on the full world: on 400 machines the naive regression misses the E2 effect
     of feeding at 90% against 70% of capacity by half or more, the graph-adjusted regression gets closer but not
-    onto it (hidden operator skill and farm-group management stay unblocked, as the graph says), and the MSM and
-    the g-formula are estimated (reported, not required to cover)."""
+    onto it (the hidden crop state, straw moisture and green stem, stays unblocked, and C2_ADJUST leaves out some
+    observed variables of the graph's set; scripts/c2_sets.py measures each), and the MSM and the g-formula are
+    estimated (reported, not required to cover)."""
     from pathlib import Path
 
     from rotor.causal import C1_CONTROLS, C2_ADJUST, dag_adjusted, g_contrast, plug_spec, window_panel

@@ -167,7 +167,8 @@ def numbers(root: Path | str = ".", world: str = "world-v1", scenario: str = "a"
         _put(out, "causal_minutes", sum(cau.get("seconds", {}).values()) / 60)
     sets = _load(root / "results" / "causal" / f"{world}_{scenario}_c2_sets.json")
     if sets:
-        _put(out, "c2set_truth", sets.get("truth"))
+        t = sets.get("truth")
+        _put(out, "c2set_truth", t.get("value") if isinstance(t, dict) else t)
         for name, row in sets.get("variants", {}).items():
             _interval(out, f"c2set_{name}", row)
 

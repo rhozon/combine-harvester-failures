@@ -1,7 +1,7 @@
 ---
 title: ""
 pagetitle: "What Stops a Combine Mid-Harvest: Sensor Combinations That Warn and Decisions That Change the Risk, Case Study"
-description: "A combine stops when the rotor plugs or a part fails. A synthetic fleet of {n_machines:d} combines on real weather and real harvest calendars, with every cause known, scores the methods that read the cab's sensors against the methods that estimate what a decision changes: hazard models, interactions on two scales, marginal structural models, g-formula, double machine learning, causal forests, a target trial and instruments, with an app that runs in the browser."
+description: "A combine stops when the rotor plugs or a part fails. A synthetic fleet of {n_machines:d} combines on real weather and real harvest calendars, with every cause known, scores the methods that read the cab's sensors against the methods that estimate what a decision changes: hazard models, interactions on two scales, marginal structural models, g-formula, double machine learning, causal forests and instruments, with an app that runs in the browser."
 toc: false
 ---
 
@@ -10,14 +10,15 @@ toc: false
 # What Stops a Combine Mid-Harvest
 
 <p style="font-family:'IBM Plex Mono',monospace; font-size:.8rem; letter-spacing:.02em;">
-Predictive maintenance · CAN bus · Discrete-time hazard · Recurrent events · Competing risks · Interaction on two scales · Causal graph · Marginal structural models · g-formula · Double ML · Causal forest · Target trial · Instrumental variables · Policy learning · Simulation study · Python · JavaScript · {n_tests:d} tests
+Predictive maintenance · CAN bus · Discrete-time hazard · Recurrent events · Competing risks · Interaction on two scales · Causal graph · Marginal structural models · g-formula · Double ML · Causal forest · Instrumental variables · Policy learning · Simulation study · Python · JavaScript · {n_tests:d} tests
 </p>
 :::
 
 ::: {.rh-section}
 **All machine, operator and failure data in this case are synthetic.** The daily weather (NASA POWER) and the
-harvest calendars (CONAB) of four Brazilian municipalities are real. No maker publishes combine failure logs, so
-the case builds a fleet in which every cause is known and scores each method against it. The numbers below say
+harvest calendars (CONAB) of four Brazilian municipalities are real. No maker publishes combine failure logs, so,
+as prognostics research did with simulated engines (Saxena et al., 2008), the case builds a fleet in which every
+cause is known and scores each method against it. The numbers below say
 how well a method recovers that truth, not how often any real machine fails.
 :::
 
@@ -26,7 +27,7 @@ how well a method recovers that truth, not how often any real machine fails.
 
 A combine that stops in the middle of the soybean harvest stops when it matters most: the rain is coming, the
 field is ready and every hour counts. It stops for two kinds of reasons. The rotor plugs with wet straw, which
-costs half an hour to an hour of digging; or a part fails (a belt, a bearing, the engine cooling, the knife, the
+costs {plug_min_lo:.0f} to {plug_min_hi:.0f} minutes of digging; or a part fails (a belt, a bearing, the engine cooling, the knife, the
 hydrostatic drive, the concave), which can cost days.
 
 The cab already reads a lot: rotor pressure, belt slip, engine load and speed, coolant temperature, oil pressure,
@@ -53,19 +54,24 @@ The world this case builds has the traps a real fleet has.
   depends on what the cab showed a few minutes before.
 * **Some causes are never recorded.** Operator skill and the management of each farm group change both the
   decisions and the failures, and no column holds them.
-* **The data are not missing at random.** Telemetry drops on wet low ground, where plugs happen; troubled machines
-  leave for the dealer and vanish from the log.
+* **The data are not missing at random.** Telemetry drops more often in fields far from town (and, in one scenario
+  below, on wet straw, where plugs happen); troubled machines leave for the dealer and vanish from the log.
 
-The fleet: {n_machines:,d} combines with axial and tangential rotors in three power classes, over {n_seasons:d}
-soybean and corn seasons in Sorriso (MT), Rio Verde (GO), Cascavel (PR) and Cruz Alta (RS), in 10-minute windows.
+The fleet: {n_machines:,d} combines with axial and tangential rotors in {n_power_classes:d} power classes, over
+{n_seasons:d} soybean and corn seasons in Sorriso (MT), Rio Verde (GO), Cascavel (PR) and Cruz Alta (RS), in 10-minute
+windows. The physics is anchored in the literature: the rotor's capacity after Miu (2015), the daily rain stop after
+de Toro et al. (2012), green stem in soybeans after Geiss et al. (2025) and the share of failures by system after
+Pavlyuk et al. (2022). ASSUMPTIONS.md in the repository lists every value and its source.
 :::
 
 ::: {.rh-section}
 ## The truth, by intervention
 
 The truth is not a coefficient picked from the generator. Each effect comes from running the same fleet twice,
-on the same weather, crops and operators, once under each choice, and comparing the two. The generator and every
-truth were frozen before any method saw the data.
+on the same weather, crops and operators, once under each choice, and comparing the two. The generator was revised
+once, after a pilot that already compared methods with an earlier truth. From then on its code, its configuration
+and the weather were fixed by hash (tag world-v1 in the repository), and every result on this page records the same
+hashes.
 
 Feeding at 90% of capacity instead of 70% adds **{truth_thr:.2f} plugs per 100 operating hours**. That is the
 number every causal method below tries to recover.
@@ -113,11 +119,14 @@ of a plug in the truth. How four common ways of finding them fared:
 | Additive interaction (RERI) from the hazard model (Knol and VanderWeele, 2012) | {rec_reri_n:d} | {rec_reri_tp:d} |
 | Product term of the same model | {rec_product_n:d} | {rec_product_tp:d} |
 | Marginal interaction effect on lagged readings (Ai and Norton, 2003) | {rec_ainorton_n:d} | {rec_ainorton_tp:d} |
-| Ten strongest SHAP pairs of the boosting model (Lundberg et al., 2020) | {rec_shap_n:d} | {rec_shap_tp:d} |
+| Ten strongest SHAP pairs of the boosting model, among all its inputs (Lundberg et al., 2020) | {rec_shap_n:d} | {rec_shap_tp:d} |
+| Ten strongest SHAP pairs, among the pairs of readings only | {rec_shapc_n:d} | {rec_shapc_tp:d} |
 
-The additive scale finds about half of them and reports nothing false. The SHAP pairs, the usual answer in a
-dashboard, point at the operator's feed target, the rain forecast, the hour and the plug history: real predictors,
-none of them a combination of readings that the truth marks.
+The additive scale finds about half of them and reports nothing false. The marginal interaction effect, the usual
+correction for a nonlinear model, finds no pair of readings ten minutes old that clears the multiple-testing bar. The
+SHAP pairs, the usual answer in a dashboard, point at the operator's feed target, the rain forecast, the hour and the
+plug history: real predictors, but none of the ten is a pair of readings the truth evaluates. Kept to the pairs of
+readings, the ten strongest SHAP pairs hold {rec_shapc_tp:d} true ones.
 :::
 
 ::: {.rh-section}
@@ -139,14 +148,21 @@ truth {truth_thr:.2f}.
 
 * **Every reading as a control** gets less than half the effect. Rotor pressure and belt slip sit between the feed
   and the plug; holding them fixed removes most of the path the question is about (Westreich and Greenland, 2013).
-* **The causal graph** fixes that and still falls short: operator skill and farm-group management are hidden, and no
-  recorded variable blocks them. To explain the effect away, a hidden cause would need a risk ratio of
-  {sens_evalue:.2f} with both the feed and the plug (VanderWeele and Ding, 2017).
+* **The causal graph** fixes that and still falls short. The set it adjusts for leaves out four observed variables
+  the graph lists (automatic feed control, distance to the dealer, the day's rain and yield); with them the estimate
+  goes from {c2_value:.2f} to {c2set_graph_value:.2f}. Most of what remains is hidden, and not where one would guess.
+  Adding operator skill and farm-group management, which no real fleet can do, only moves it to
+  {c2set_graph_operator_value:.2f}. Adding the state of the crop moves it to {c2set_graph_crop_state_value:.2f}: straw
+  moisture and green stem drive both how hard operators feed and how often the rotor plugs, and no sensor reads them.
+  Even with every hidden cause it stays at {c2set_graph_all_hidden_value:.2f}, short of {truth_thr:.2f}. To explain the
+  whole effect away, a hidden cause would need a risk ratio of {sens_evalue:.2f} with both the feed and the plug
+  (VanderWeele and Ding, 2017), or explain {sens_rv:%0} of what is left of both (Cinelli and Hazlett, 2020).
 * **The marginal structural model** has to weigh long sequences of decisions that react to the cab. Its weights
   pile onto a few machines: cut at 1% and 99%, they rest on {c4_ess_machines:.0f} effective machines and the estimate
   is pulled down; uncut, on {c4u_ess_machines:.1f}.
 * **The g-formula and double machine learning** come closest. Across many fleets double machine learning is
-  nearly unbiased, though its interval still covers the truth less often than it promises.
+  nearly unbiased; its interval covered the truth in {mc_a_c6_cov:%0} of them, and {mc_a_heavy_reps:d} fleets are too few
+  to tell that apart from 95%.
 
 **Across {mc_a_reps:d} fleets.** One fleet can be lucky. Over {mc_a_reps:d} fleets of {mc_a_machines:d} machines
 (the heavy methods on {mc_a_heavy_reps:d}), bias and coverage of the 95% interval, with their Monte Carlo errors (Morris et al.,
@@ -163,9 +179,8 @@ truth {truth_thr:.2f}.
 | Causal forest (Wager and Athey, 2018) | {mc_a_c7_bias:+.2f} ({mc_a_c7_mcse_bias:.2f}) | {mc_a_c7_cov:%0} ({mc_a_c7_mcse_cov:%0}) |
 
 **The pre-season review.** A full review against a partial one changes hours stopped per 100 hours by
-{c8_truth:+.2f} in the truth. Emulating the trial a fleet would run (Hernán and Robins, 2016) gives {c8_value:+.2f}
-({c8_lo:+.2f} to {c8_hi:+.2f}), and over {mc_a_reps:d} fleets it covers the truth {mc_a_c8_cov:%0} of the time. The
-dealer's parts shortage, used as an instrument, gives {c9_valid_value:+.2f} ({c9_valid_lo:+.2f} to {c9_valid_hi:+.2f}).
+{c8_truth:+.2f} in the truth. A shortage of technicians at the dealer, used as an instrument, gives
+{c9_valid_value:+.2f} ({c9_valid_lo:+.2f} to {c9_valid_hi:+.2f}).
 The distance to the dealer looks like an instrument too, but it also lengthens every repair: it gives
 {c9_invalid_value:+.2f}, the wrong sign, inside an interval so wide ({c9_invalid_lo:+.2f} to {c9_invalid_hi:+.2f}) that
 it would pass a coverage check and mislead anyone who read the point.
@@ -189,19 +204,20 @@ plugs more. The truth per machine-season:
 A hectare-equivalent is a hectare harvested, less the grain lost (in hectares of the field's yield) and less the
 hours stopped (in hectares the machine would have cut in them).
 
-**A rule for each day.** The best rule of depth two in the truth, which looks at the forecast and the straw each
+**A rule for each day.** A rule that reads the morning before choosing is a dynamic regime (Murphy, 2003). The
+best rule of depth two in the truth, which looks at the forecast and the straw each
 morning, reaches {oracle_ha:,.0f} hectare-equivalents per machine-season. Always pushing reaches {const_push_ha:,.0f};
 always steady, {const_steady_ha:,.0f}; always careful, {const_careful_ha:,.0f}. A rule learned from the fleet's own
 data with doubly robust scores (Athey and Wager, 2021) reaches {policy_ha:,.0f}: it loses {policy_regret:,.0f} to the
 best rule and does worse than pushing every day. The best rule eases off when the straw is dry in the morning and
-pushes when it is wet; the learned rule does the opposite.
+pushes when it is wet; the learned rule pushes on dry straw and, on wet straw, eases off unless rain is forecast.
 :::
 
 ::: {.rh-section}
 ## 4. What breaks each method
 
-The same {mc_a_reps:d} fleets were drawn again with one thing changed. Bias of the feed effect, with coverage in
-brackets:
+For each scenario a fresh set of {mc_a_reps:d} fleets was drawn with one thing changed. Bias of the feed effect,
+with coverage in brackets:
 
 | Scenario | Every reading | Causal graph | Fixed effects | g-formula | Double ML |
 |---|---|---|---|---|---|
@@ -212,7 +228,8 @@ brackets:
 | e, plugging by threshold, not a smooth curve | {mc_e_c1_bias:+.2f} ({mc_e_c1_cov:%0}) | {mc_e_c2_bias:+.2f} ({mc_e_c2_cov:%0}) | {mc_e_c3_bias:+.2f} ({mc_e_c3_cov:%0}) | {mc_e_c5_bias:+.2f} ({mc_e_c5_cov:%0}) | {mc_e_c6_bias:+.2f} ({mc_e_c6_cov:%0}) |
 | f, a fleet of {mc_f_machines:d} | {mc_f_c1_bias:+.2f} ({mc_f_c1_cov:%0}) | {mc_f_c2_bias:+.2f} ({mc_f_c2_cov:%0}) | {mc_f_c3_bias:+.2f} ({mc_f_c3_cov:%0}) | {mc_f_c5_bias:+.2f} ({mc_f_c5_cov:%0}) | {mc_f_c6_bias:+.2f} ({mc_f_c6_cov:%0}) |
 
-Each change breaks a different method, and no column is right in every row.
+As in data challenges that score methods against simulated truths (Dorie et al., 2019), each change breaks a
+different method, and no column is right in every row.
 
 - **b.** A stronger hidden operator pulls fixed effects to {mc_b_c3_bias:+.2f}, covering {mc_b_c3_cov:%0} of the time;
   double ML stays at {mc_b_c6_bias:+.2f}.
@@ -224,19 +241,23 @@ Each change breaks a different method, and no column is right in every row.
 - **e.** When plugging jumps at a threshold, fixed effects and double ML overshoot ({mc_e_c3_bias:+.2f} and
   {mc_e_c6_bias:+.2f} on a true {mc_e_c6_truth:+.2f}) and cover {mc_e_c3_cov:%0} and {mc_e_c6_cov:%0}; the causal graph
   adjustment, behind both in the base case, comes closest at {mc_e_c2_bias:+.2f}.
-- **f.** With {mc_f_machines:d} machines, fixed effects and double ML still hold. The parts shortage instrument fits in
-  only {mc_f_c9_valid_n:d} of {mc_f_reps:d} fleets.
+- **f.** With {mc_f_machines:d} machines, fixed effects and double ML still hold. The instrument, the dealer's shortage of
+  technicians, gives an estimate in only {mc_f_c9_valid_n:d} of {mc_f_reps:d} fleets.
 :::
 
 ::: {.rh-section}
 ## 5. How much the data cleaning weighs
 
-A real CAN log arrives with gaps, stuck and out-of-range sensors, duplicated and out-of-order frames, cleared fault
+A real CAN log, like those the open logger ISOBlue HD records (Wang et al., 2020), arrives with gaps, stuck and out-of-range sensors, duplicated and out-of-order frames, cleared fault
 codes, an uncalibrated mass flow, a drifting moisture sensor and a header swapped between machines. The same
 estimators ran on {etl_slice_machines:d} machines over {etl_slice_days:d} days of raw frames with {etl_slice_defect_rate:%0}
 of each defect, once through a careful pipeline and once through a careless one.
 [[etl_crops]] The careless pipeline moved the
-causal-graph estimate by {etl_diff_c2:+.2f} plugs per 100 hours and the g-formula by {etl_diff_c5:+.2f}. The marginal
+causal-graph estimate from {etl_careful_c2:.2f} to {etl_careless_c2:.2f} plugs per 100 hours and the g-formula by
+{etl_diff_c5:+.2f}. On a slice this small the causal-graph estimate carries a standard error of
+{etl_careful_c2_se:.2f} careful and {etl_careless_c2_se:.2f} careless, so the shift sits within the noise: the slice tests
+the pipeline, it does not measure how much cleaning weighs in a full fleet. The raw log has no feed target, so both
+pipelines rebuild it from speed, header width and yield. The marginal
 structural model barely moved ({etl_diff_c4:+.2f}), but on this small slice it sits near zero either way
 ({etl_careful_c4:+.2f} careful, {etl_careless_c4:+.2f} careless), so it says nothing here.
 :::
@@ -250,7 +271,18 @@ structural model barely moved ({etl_diff_c4:+.2f}), but on this small slice it s
   the shape of plugging to show how much the ranking depends on it.
 * **The Monte Carlo fleets have {mc_a_machines:d} machines,** not the {n_machines:d} of the single-fleet results,
   to keep the study within reach of one laptop. Their intervals are wider than in a fleet of {n_machines:d}.
-* **Fire is out of the page.** The repository runs it as a scenario of its own.
+* **Fire is out of the page.** The repository runs it as a scenario of its own, with the origins of fires after
+  Val-Aguasca et al. (2019).
+* **Some planned analyses are not here.** Only the feed level and the pre-season review have estimators; the other
+  decisions in section 3 come from the truth alone. The sensitivity analysis runs only in the base scenario, the
+  marginal structural model does not weight for machines that leave the log for repair, the g-formula compares fixed
+  feed levels rather than rules that react to the cab, and the learned rule picks only how hard to feed, not the
+  start hour or the screen blow.
+* **The repository fits more than this page shows:** recurrent-event models for plugs (Andersen and Gill, 1982;
+  Prentice et al., 1981), competing risks for part failures (Fine and Gray, 1999), fixed alert rules and a target
+  trial for the pre-season review (Hernán and Robins, 2016).
+* **The instrument's intervals are clustered by machine,** while the instrument varies by dealer group, so they
+  are narrower than they should be.
 :::
 
 ::: {.rh-section}
@@ -289,7 +321,7 @@ With Python 3.12:
 ```bash
 pip install -e ".[dev]"
 python -m rotor.weather                              # NASA POWER, a few minutes
-python -m scripts.truth --world world-v1             # the truth, about {truth_hours:.0f} hours on 12 cores
+python -m scripts.truth --world world-v1             # the truth, about {truth_hours:.0f} hours with {truth_jobs:d} workers
 python -m scripts.run_prediction --world world-v1    # about {pred_minutes:.0f} minutes
 python -m scripts.run_causal --world world-v1        # about {causal_minutes:.0f} minutes
 python -m scripts.mc --scenario a --reps 50 --heavy-reps 20 --machines 100
@@ -299,7 +331,7 @@ pytest -v
 
 The suite has **{n_tests:d} tests** ({n_slow:d} slow ones run apart): the generator against its own physics, the truth
 by intervention, every estimator on worlds small enough to know the answer by hand, the CAN pipeline against each
-injected defect, and the page's JavaScript against Python. CI runs them on every push.
+injected defect, and the page's JavaScript against Python. CI runs all but the slow ones on every push.
 :::
 
 ::: {.rh-section}
@@ -315,7 +347,6 @@ injected defect, and the page's JavaScript against Python. CI runs them on every
 - Fine, J. P. and Gray, R. J. (1999). A proportional hazards model for the subdistribution of a competing risk. *Journal of the American Statistical Association*. [doi:10.1080/01621459.1999.10474144](https://doi.org/10.1080/01621459.1999.10474144)
 - Geiss et al. (2025). Understanding green stem in soybeans. *Crop, Forage and Turfgrass Management*. [doi:10.1002/cft2.70065](https://doi.org/10.1002/cft2.70065)
 - Hernán, M. A. and Robins, J. M. (2016). Using big data to emulate a target trial when a randomized trial is not available. *American Journal of Epidemiology*. [doi:10.1093/aje/kwv254](https://doi.org/10.1093/aje/kwv254)
-- Hill, J. L. (2011). Bayesian nonparametric modeling for causal inference. *Journal of Computational and Graphical Statistics*. [doi:10.1198/jcgs.2010.08162](https://doi.org/10.1198/jcgs.2010.08162)
 - Jenkins, S. P. (1995). Easy estimation methods for discrete-time duration models. *Oxford Bulletin of Economics and Statistics*. [doi:10.1111/j.1468-0084.1995.tb00031.x](https://doi.org/10.1111/j.1468-0084.1995.tb00031.x)
 - Knol, M. J. and VanderWeele, T. J. (2012). Recommendations for presenting analyses of effect modification and interaction. *International Journal of Epidemiology*. [doi:10.1093/ije/dyr218](https://doi.org/10.1093/ije/dyr218)
 - Lundberg, S. M. et al. (2020). From local explanations to global understanding with explainable AI for trees. *Nature Machine Intelligence*. [doi:10.1038/s42256-019-0138-9](https://doi.org/10.1038/s42256-019-0138-9)

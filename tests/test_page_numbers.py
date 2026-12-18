@@ -202,3 +202,9 @@ def test_collected_reads_the_pytest_summary_line():
     assert collected("tests/test_a.py::t1\n\n104 tests collected in 3.21s\n") == 104
     assert collected("1 test collected in 0.5s") == 1
     assert collected("3/108 tests collected (105 deselected) in 4.0s") == 3
+
+
+def test_numbers_reads_the_truth_workers(tree):
+    _put(tree, "results/truth/world-v1/manifest.json", {"args": {"machines": 400, "jobs": 3}, "seconds": {"e1_a": 7200}})
+    n = numbers(tree)
+    assert n["truth_jobs"] == 3 and n["truth_hours"] == 2.0

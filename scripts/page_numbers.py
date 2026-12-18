@@ -90,6 +90,7 @@ def numbers(root: Path | str = ".", world: str = "world-v1", scenario: str = "a"
     man = _load(tdir / "manifest.json") or {}
     _put(out, "n_machines", man.get("args", {}).get("machines"))
     _put(out, "truth_hours", sum(man.get("seconds", {}).values()) / 3600)
+    _put(out, "truth_jobs", man.get("args", {}).get("jobs"))
     for row in _load(tdir / f"e2_{scenario}.json") or []:
         _put(out, f"e2_{SHORT.get(row['contrast'], row['contrast'])}_{row['outcome']}", row["value"])
         _put(out, f"e2_{SHORT.get(row['contrast'], row['contrast'])}_{row['outcome']}_mcse", row.get("mcse"))

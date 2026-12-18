@@ -29,6 +29,8 @@ from scripts.truth import ROOT, SHARED, generator_files
 NUMERIC_ADJUST = ["rain_fc", "hour", "hour2", "rh_day", "tdiff", "rain_prev", "dwin", "gm", "p_lag", "slip_lag",
                   "first", "after", "soy", "axial", "yield_n", "cap_n"]
 POLICY_FEATURES = ("rain_forecast", "soy", "straw_10h", "days_into_window", "axial", "power_class")
+_G = plug_spec()
+G_COLUMNS = list(dict.fromkeys([_G.treatment, _G.state, _G.outcome, *_G.covariates]))
 
 
 def _clean(o):
@@ -113,6 +115,14 @@ def _policy_days(obs, cfg) -> pd.DataFrame:
         "axial": (f.architecture.astype(str) == "axial").to_numpy(float),
         "power_class": f.power_class.to_numpy(float)})
     return out.dropna().reset_index(drop=True)
+
+
+def complete_sequences(panel: pd.DataFrame, cols: list, seq: str = "seq") -> pd.DataFrame:
+    """Drop every sequence with a missing or infinite value in cols: the g-formula simulates a sequence step by
+    step, so a window cannot be dropped from its middle the way the other estimators drop rows."""
+    v = panel[cols].to_numpy(float)
+    bad = panel.loc[~np.isfinite(v).all(axis=1), seq].unique()
+    return panel[~panel[seq].isin(bad)]
 
 
 def _etl_slice(obs, machines, days, careful, seed):
@@ -281,7 +291,8 @@ def main(argv=None):
             rows["careful" if careful else "careless"] = {
                 "windows": len(s), "C2": _clean(dag_adjusted(pnl, "plug", "u", C2_ADJUST)),
                 "C4": _clean(msm_ipw(pnl, "plug", "u", NUMERIC_ADJUST, seq="seq", order="pos")),
-                "C5": _clean(g_contrast(pnl, plug_spec(), lambda st: np.full(st["n"], 0.9),
+                "C5": _clean(g_contrast(complete_sequences(pnl, G_COLUMNS), plug_spec(),
+                                        lambda st: np.full(st["n"], 0.9),
                                         lambda st: np.full(st["n"], 0.7), n_boot=0, seed=a.seed, scale=600.0))}
         rows["careless_minus_careful"] = {k: rows["careless"][k]["value"] - rows["careful"][k]["value"]
                                           for k in ("C2", "C4", "C5")}

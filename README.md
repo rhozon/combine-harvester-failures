@@ -1,8 +1,9 @@
 # What Stops a Combine Mid-Harvest
 
 **All machine, operator, field and failure data in this repository are synthetic.** The daily weather
-(NASA POWER) and the harvest calendars (CONAB) are real. No maker publishes combine failure logs, so
-this case builds a fleet whose every cause is known and scores the methods against it.
+(NASA POWER) and the harvest calendars (CONAB) are real. No maker publishes combine failure logs, so,
+as prognostics research did with simulated engines (Saxena et al., 2008), this case builds a fleet whose every
+cause is known and scores the methods against it.
 
 ## The question
 
@@ -24,14 +25,15 @@ them how hard to feed. This repository measures both questions against the same 
   Rio Verde (GO), Cascavel (PR) and Cruz Alta (RS), in 10-minute windows of operation.
 - **Real:** daily weather at each municipal seat (NASA POWER) and the harvest windows of each crop and
   state (CONAB); see `public/SOURCES.md`.
-- **Synthetic:** machines (axial and tangential rotors, three power classes), operators, farm groups,
+- **Synthetic:** machines (axial and tangential rotors, 4 power classes), operators, farm groups,
   fields, crop state (straw moisture, green stem, yield), sensors, wear, the six failure modes and
   plugging. Every parameter and its anchor is in `ASSUMPTIONS.md`.
 - **The traps** a real fleet has and a naive analysis misses: the rain forecast makes operators
   feed harder, start on wet straw and skip the screen blow; operators cut the feed when the rotor
   pressure climbs, so the decision depends on the cab's own past; rotor pressure sits between feed and
   plugging; operator skill and farm-group management stay hidden; automatic feed control sits on the
-  bigger groups' machines; telemetry drops on wet low ground; troubled machines leave for the dealer.
+  bigger groups' machines; telemetry drops more often in fields far from town (and, in scenario d, on wet
+  straw); troubled machines leave for the dealer.
 
 ## The truth, by intervention
 
@@ -43,10 +45,12 @@ generator twice on the same weather, crops and operators, once under each choice
 - **E2:** the effect of each decision on plugs per 100 hours, hours stopped, grain lost, area per hour
   and hectare-equivalents. Feeding at 90% instead of 70% of capacity adds 2.03 plugs per 100
   operating hours.
-- **E3:** the same effects by crop, straw moisture, green stem, power class and rotor.
+- **E3:** the same effects by crop, straw moisture, green stem and rotor.
 - **E4:** the best daily operation rule of depth two, and its value against fixed actions.
 
-The generator and the truth were frozen at the tag `world-v1` before any method ran on them.
+The generator was revised once, after a pilot that already compared methods with an earlier truth. From then
+on its code, configuration and weather were fixed by hash at the tag `world-v1`, and every file under
+`results/` records the same hashes; the methods' own code was fixed after the tag, never the generator.
 
 ## Signal: what warns of a plug
 
@@ -69,7 +73,11 @@ excess risk in the truth (listed at the end).
 | Additive interaction (RERI) on P1 | 9 | 9 |
 | Product term of P1 | 6 | 6 |
 | Ai and Norton marginal interaction, lagged readings | 0 | 0 |
-| Ten strongest SHAP pairs of P3 | 10 | 0 |
+| Ten strongest SHAP pairs of P3, among all its inputs | 10 | 0 |
+| Ten strongest SHAP pairs of P3, among the pairs of readings only | 10 | 2 |
+
+No lagged pair clears the Bonferroni bar on the Ai and Norton scale. The SHAP pairs over all inputs are real
+predictors (feed target, rain forecast, hour, plug history) but not pairs of readings, so none can match the truth.
 
 ## Lever: what changes the risk
 
@@ -104,10 +112,16 @@ effect by crop and rotor, misses it by 0.29 plugs per 100 hours (root mean squar
 | C6 | +0.03 (0.04) | 85% (8%) |
 | C7 | +0.07 (0.04) | 100% (0%) |
 
-Operator skill and farm-group management stay hidden, as in a real fleet: no set of recorded variables
-blocks them, so even the graph-adjusted regression is pulled away from the truth. C2 read as a risk ratio
-(1.50) has an E-value of 2.37: a hidden cause would need a risk ratio of that size with
-both the feed and the plug to explain the effect away.
+Why C2 falls short (`results/causal/world-v1_a_c2_sets.json`, same fleet, written by `scripts/c2_sets.py`). The
+set C2 uses (`rotor.causal.C2_ADJUST`) leaves out four observed variables the graph lists (automatic feed control,
+distance to the dealer, the day's rain, yield); with them C2 goes from 1.56 to
+1.65. Adding the hidden operator skill and farm-group management, which no real fleet can do,
+moves it only to 1.67; adding the hidden crop state (straw moisture, green stem) moves it
+to 1.85; with every hidden cause it is 1.87, still short of
+2.03. C2 read as a risk ratio (1.50) has an E-value of 2.37 (VanderWeele and Ding,
+2017) and a robustness value of 71% (Cinelli and Hazlett, 2020): a hidden cause would need a risk ratio of
+that size with both the feed and the plug, or to explain that share of what is left of both, to explain the effect
+away.
 
 **Where each method breaks.** Bias, with coverage in brackets:
 
@@ -121,8 +135,8 @@ both the feed and the plug to explain the effect away.
 | f, 40 machines | -1.07 (0%) | -0.25 (64%) | -0.07 (90%) | -0.11 (70%) | -0.04 (95%) |
 
 **A full pre-season review against a partial one** (truth -0.39 hours stopped per 100 hours):
-the target-trial emulation C8 gives -0.62 (-0.97 to -0.26); the dealer's parts shortage as
-an instrument (C9) gives -0.62 (-1.36 to +0.12); the distance to the dealer,
+the target-trial emulation C8 gives -0.62 (-0.97 to -0.26); a shortage of technicians at the
+dealer as an instrument (C9) gives -0.62 (-1.36 to +0.12); the distance to the dealer,
 an instrument that also lengthens every repair, gives +2.44 (-0.71 to
 +5.59). Over the 50 fleets, C8 covers the truth in 92% of them.
 
@@ -139,7 +153,7 @@ Each decision moves three things. The truth per machine-season, scenario a:
 | Cut the feed when rotor pressure climbs | -0.08 | -0.08 | -0.08 | +0.10 | +62 |
 | Automatic feed control on instead of off | +0.01 | +0.01 | -0.39 | +0.46 | +254 |
 | Full pre-season review instead of partial | +0.08 | -0.39 | +0.01 | +0.24 | +138 |
-| All of the above together, against what operators do | -0.60 | -0.48 | -0.32 | -0.09 | +282 |
+| Wait for dry straw, steady feed at 80% and automatic control together, against what operators do | -0.60 | -0.48 | -0.32 | -0.09 | +282 |
 
 A hectare-equivalent is a hectare harvested, less the grain lost (in hectares of the field's yield) and less the
 hours stopped (in hectares the machine would have cut). The best daily rule of depth two in the truth reaches
@@ -154,7 +168,8 @@ The same estimators ran on 20 machines over 15 days of raw CAN frames with
 out-of-order frames, cleared fault codes, an uncalibrated mass flow, a loss-sensor gain, a drifting moisture
 sensor, a swapped header), once through the careful ETL and once through a careless one.
 The comparison of the careful and careless pipelines applies to corn only; soybeans were outside the cut. Change in the C2 estimate: -0.48 plugs per
-100 hours; C4: +0.01; C5: -0.31. C4 sits near zero in both runs on this slice
+100 hours (careful 0.88, standard error 0.53; careless 0.39,
+standard error 0.59, so within the noise of one slice); C4: +0.01; C5: -0.31. C4 sits near zero in both runs on this slice
 (+0.01 careful, +0.02 careless), so its small change says nothing.
 
 ## Limits
@@ -165,6 +180,14 @@ The comparison of the careful and careless pipelines applies to corn only; soybe
   e changes the shape of plugging to check how much the ranking depends on it.
 - Straw moisture and green stem drive plugging and have no sensor of their own, which caps how well any method
   ranks the next 30 minutes.
+- Only the feed level and the pre-season review have estimators; the other decisions come from the truth alone.
+  The sensitivity analysis runs only in scenario a; C4 does not weight for machines that leave the log for repair;
+  C5 compares fixed feed levels, not rules that react to the cab; the learned rule picks only the feed, not the
+  start hour or the screen blow.
+- C8 and C9 cluster their standard errors by machine, while the review and the instrument vary by machine and by
+  dealer group; the C9 intervals are narrower than they should be.
+- The data-quality slice has no recorded feed target: both pipelines rebuild it from speed, header width and
+  yield.
 
 ## What the truth holds
 
@@ -193,13 +216,13 @@ straw moisture and green stem. The frozen truth files are under `results/truth/w
 
 ## Reproduce
 
-Python 3.12. Timings are for 12 cores.
+Python 3.12. Timings are from one 12-core laptop; the truth ran with 3 workers.
 
 ```bash
 pip install -e ".[dev]"
 python -m rotor.weather                                # NASA POWER download, a few minutes
 python -m scripts.truth --world world-v1               # E1 to E4 for every scenario, about 11 hours
-python -m scripts.run_prediction --world world-v1      # P1 to P4, about 35 minutes
+python -m scripts.run_prediction --world world-v1      # P1 to P4, about 9 minutes
 python -m scripts.run_causal --world world-v1          # C1 to C9, sensitivity, policy, ETL, about 61 minutes
 python -m scripts.mc --scenario a --reps 50 --heavy-reps 20 --machines 100   # one scenario, a few hours
 python -m scripts.export_app                           # app/data.json and the CSV sample
@@ -209,7 +232,7 @@ python -m scripts.export_app                           # app/data.json and the C
 
 ## Tests
 
-128 tests (`pytest`); the 3 slow ones run with `pytest -m slow`.
+133 tests (`pytest`); the 3 slow ones run with `pytest -m slow`.
 
 ## License
 

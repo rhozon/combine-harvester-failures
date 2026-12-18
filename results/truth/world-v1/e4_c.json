@@ -1,0 +1,38 @@
+{
+ "rule": "if rain_forecast <= 0: (straw_10h <= 12.8555 ? steady : push) else: (straw_10h <= 11.3714 ? steady : push)",
+ "features": [
+  "rain_forecast",
+  "straw_10h",
+  "straw_10h"
+ ],
+ "thresholds": [
+  0.0,
+  12.855525670271708,
+  11.371390916075217
+ ],
+ "leaves": [
+  1,
+  0,
+  1,
+  0
+ ],
+ "actions": [
+  "push",
+  "steady",
+  "careful"
+ ],
+ "value": {
+  "ha_equiv": 4311.6458121487585,
+  "plugs_per_100h": 3.0975898777882325,
+  "downtime_per_100h": 3.874840955315593,
+  "loss_sc_ha": 0.6335710883140564,
+  "area_ha_h": 7.150198755037882
+ },
+ "constant_values": {
+  "push": 4214.8000978716855,
+  "steady": 3656.0996058650157,
+  "careful": 3242.7583812008306
+ },
+ "mcse": 4.199991996979728,
+ "train_per_machine_day": 81.27876404735507
+}

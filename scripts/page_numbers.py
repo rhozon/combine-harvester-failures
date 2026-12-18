@@ -46,7 +46,7 @@ SHORT = {"throughput_0.9_vs_0.7": "thr", "auto_on_vs_off": "auto", "blow_4h_vs_1
          "joint_vs_observed": "joint", "reduce_on_pressure_vs_observed": "reduce",
          "review_full_vs_partial": "review", "rotor_rpm_high_vs_low": "rpm", "wait_dew_vs_start_8h": "dew"}
 RECOVERY = {"P1_reri": "reri", "P1_product_coefficient": "product", "P1_ai_norton_lagged": "ainorton",
-            "P3_shap_top10_unsigned": "shap"}
+            "P3_shap_top10_unsigned": "shap", "P3_shap_top10_candidates": "shapc"}
 MC_FIELDS = {"truth": "truth", "bias": "bias", "mcse_bias": "mcse_bias", "coverage": "cov",
              "mcse_coverage": "mcse_cov", "rmse": "rmse", "width": "width", "n": "n"}
 
@@ -80,6 +80,8 @@ def numbers(root: Path | str = ".", world: str = "world-v1", scenario: str = "a"
     out: dict = {}
     cfg = yaml.safe_load((root / "configs" / "world.yaml").read_text(encoding="utf-8"))
     _put(out, "n_seasons", len(cfg["base"]["seasons"]))
+    if cfg["base"].get("power_class"):
+        _put(out, "n_power_classes", len(cfg["base"]["power_class"]["share"]))
     tdir = root / "results" / "truth" / world
     man = _load(tdir / "manifest.json") or {}
     _put(out, "n_machines", man.get("args", {}).get("machines"))
@@ -155,7 +157,14 @@ def numbers(root: Path | str = ".", world: str = "world-v1", scenario: str = "a"
             run = "diff" if m == "careless_minus_careful" else m
             for k, v in (row or {}).items():
                 _put(out, f"etl_{run}_{k.lower()}", v.get("value") if isinstance(v, dict) else v)
+                if isinstance(v, dict):
+                    _put(out, f"etl_{run}_{k.lower()}_se", v.get("se"))
         _put(out, "causal_minutes", sum(cau.get("seconds", {}).values()) / 60)
+    sets = _load(root / "results" / "causal" / f"{world}_{scenario}_c2_sets.json")
+    if sets:
+        _put(out, "c2set_truth", sets.get("truth"))
+        for name, row in sets.get("variants", {}).items():
+            _interval(out, f"c2set_{name}", row)
 
     for p in sorted((root / "results" / "mc").glob(f"{world}_*_m*.json")):
         sc = p.stem[len(world) + 1:].rsplit("_m", 1)[0]

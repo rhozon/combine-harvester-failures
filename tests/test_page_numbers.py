@@ -120,6 +120,25 @@ def test_numbers_reads_the_careful_and_careless_etl_runs(tree):
     assert n["etl_slice_machines"] == 60 and n["etl_slice_defect_rate"] == 0.05
 
 
+def test_numbers_reads_etl_errors_c2_sets_power_classes_and_shap_within_candidates(tree):
+    _put(tree, "configs/world.yaml", "base:\n  seasons: ['2022/23']\n  power_class:\n    share: [0.2, 0.3, 0.3, 0.2]\n")
+    _put(tree, "results/causal/world-v1_a.json", {"etl_bias": {
+        "careful": {"C2": {"value": 0.88, "se": 0.53}}, "careless": {"C2": {"value": 0.39, "se": 0.59}}}})
+    _put(tree, "results/causal/world-v1_a_c2_sets.json", {"truth": 2.03, "variants": {
+        "shipped": {"value": 1.56, "se": 0.06, "ci": [1.44, 1.67]},
+        "graph_crop_state": {"value": 1.9, "se": 0.07, "ci": [1.76, 2.04]}}})
+    _put(tree, "results/prediction/world-v1_a.json", {"P1": {"logit": {"scores": {}}}, "P3": {"scores": {}},
+         "interaction_recovery": {"true": ["a x b x [+]"],
+                                  "P3_shap_top10_candidates": {"found": ["a x b", "c x d"], "precision": 0.5,
+                                                               "recall": 1.0}}})
+    n = numbers(tree)
+    assert n["etl_careful_c2_se"] == 0.53 and n["etl_careless_c2_se"] == 0.59
+    assert n["c2set_truth"] == 2.03 and n["c2set_shipped_value"] == 1.56
+    assert n["c2set_graph_crop_state_lo"] == 1.76 and n["c2set_graph_crop_state_hi"] == 2.04
+    assert n["n_power_classes"] == 4
+    assert n["rec_shapc_n"] == 2 and n["rec_shapc_tp"] == 1
+
+
 def _with_pairs(tree):
     _put(tree, "results/prediction/world-v1_a.json", {
         "P1": {"logit": {"scores": {}}}, "P3": {"scores": {}},

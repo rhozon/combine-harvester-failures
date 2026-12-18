@@ -106,3 +106,13 @@ time in hours. There is no money anywhere in the model.
 | Tailings and broken grain | worn concave and dry grain each add a little, together much more (+10 tailings points, +1.5 broken grain points at full wear and dry grain); faster rotor breaks more grain | design 3.3 combination 6 |
 | Losses | rotor and shoe impact counts proportional to separation and shoe loss | harvest monitor |
 | Active codes | coolant over 105 C, oil under 260 kPa, soot over 85%, hydrostatic charge under 1900 kPa | SAE J1939 |
+
+## Study size
+
+| Piece | Size | Why |
+|---|---|---|
+| Truth (E1 to E4) | 400 machines, 10 replications for E1, 4 for E2 and E3, 3 for E4 | design 3.5; the Monte Carlo error of each truth is in its file |
+| One-fleet estimates (prediction and causal) | 400 machines | design 5 |
+| Monte Carlo | 100 machines (f: 40), 50 replications, heavy methods on 20 | 400 machines would take more than 90 hours on 12 cores; see `docs/mc-runtime.md` |
+| Data quality slice | 60 machines, 15 days, 5% of each defect | raw CAN frames at their own rates do not fit in memory for the whole fleet |
+

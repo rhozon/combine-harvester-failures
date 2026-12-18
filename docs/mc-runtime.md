@@ -34,3 +34,15 @@ Hours are for the seven scenarios (a to f and fire) once the truth run has finis
   not have full column rank"). These replications count as failures, not as estimates.
 - C4: in 1 of 5 replications the weighted fit did not converge ("SVD did not converge") after the cumulative
   weights collapsed.
+
+## The size that ran
+
+100 machines per replication (scenario f keeps its 40), 50 replications, the heavy methods (C5, C6, C7) on the
+first 20, three jobs, the seven scenarios one after the other. Each result file in `results/mc/` records its own
+wall time (`wall_seconds`) and seconds per method (`seconds_per_rep`). A fleet of 100 instead of 400 widens every
+interval and every Monte Carlo standard error; the README and the case page quote both with each number.
+
+Failed fits are kept, one row each, under `errors` in the result file: C9 replications where the instrument had no
+usable variation ("instruments do not have full column rank"), and, in the 40-machine fleet of scenario f, C8
+replications where one of its logistic fits met a single outcome class. None is dropped silently;
+each method's `n` is the number of replications that produced an estimate.

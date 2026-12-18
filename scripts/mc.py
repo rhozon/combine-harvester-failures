@@ -156,6 +156,11 @@ def truth_table(world: str, scenario: str) -> "pd.DataFrame":
     return pd.DataFrame(rows)
 
 
+def result_name(world: str, scenario: str, machines: int) -> str:
+    """The checkpoint folder and result file share one name: world, scenario and fleet per replication."""
+    return f"{world}_{scenario}_m{machines}.json"
+
+
 def main(argv=None):
     import argparse
     import os
@@ -178,7 +183,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     machines = a.machines or (40 if a.scenario == "f" else 400)
     files = generator_files()
-    tag = f"{a.world}_{a.scenario}_m{machines}"
+    tag = result_name(a.world, a.scenario, machines).removesuffix(".json")
     out = Path(a.out) / tag
     stamp = out / "files.json"
     if out.exists() and not a.resume and any(out.glob("rep_*.json")):
@@ -203,8 +208,7 @@ def main(argv=None):
            "seconds_per_rep": json.loads(pd.DataFrame(list(meta.seconds_by_method)).describe().to_json()),
            "wall_seconds": round(time.time() - t0, 1)}
     Path(a.results).mkdir(parents=True, exist_ok=True)
-    name = f"{a.scenario}.json" if machines == (40 if a.scenario == "f" else 400) else f"{tag}.json"
-    (Path(a.results) / name).write_text(json.dumps(res, indent=1), encoding="utf-8", newline="\n")
+    (Path(a.results) / result_name(a.world, a.scenario, machines)).write_text(json.dumps(res, indent=1), encoding="utf-8", newline="\n")
     print(perf.to_string(), flush=True)
 
 

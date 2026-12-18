@@ -52,3 +52,10 @@ def test_resume_skips_done_reps(tmp_path):
     assert sorted(calls) == [3, 4]
     assert sorted(out.rep.unique()) == [0, 1, 2, 3, 4]
     assert json.loads((tmp_path / "rep_0004.json").read_text())[0]["value"] == 4.0
+
+
+def test_result_name_always_carries_world_scenario_and_fleet():
+    from scripts.mc import result_name
+    assert result_name("world-v1", "f", 40) == "world-v1_f_m40.json"
+    assert result_name("world-v1", "a", 400) == "world-v1_a_m400.json"
+    assert result_name("world-v1", "a", 100) == "world-v1_a_m100.json"

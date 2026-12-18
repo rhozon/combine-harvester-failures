@@ -7,6 +7,7 @@
   var K = window.CHF;
   var SRC = root.getAttribute('data-src') || 'data.json';
   var PT = (document.documentElement.lang || '').toLowerCase().indexOf('pt') === 0 || /[?&]lang=pt/.test(location.search);
+  var NA = PT ? 'n/d' : 'n/a';
   var LOC = PT ? 'pt-BR' : 'en-US';
   var COL = { risk: '#c2410c', area: '#1d5fb0', loss: '#b45309', truth: '#111827', est: '#1d5fb0', ok: '#00785a', bad: '#c2410c' };
 
@@ -64,7 +65,7 @@
     dl: 'Download a sample of 20 machines, one season (gzipped CSV, about 4 MB)'
   };
 
-  function nf(x, d) { if (x === null || x === undefined || !isFinite(x)) return '–'; var r = Number(Number(x).toFixed(d || 0)) || 0; return r.toLocaleString(LOC, { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
+  function nf(x, d) { if (x === null || x === undefined || !isFinite(x)) return NA; var r = Number(Number(x).toFixed(d || 0)) || 0; return r.toLocaleString(LOC, { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
   function pct(x, d) { return nf(100 * x, d) + '%'; }
   function fill(s, o) { return s.replace(/\{(\w+)\}/g, function (_, k) { return o[k]; }); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined && html !== null) e.innerHTML = html; return e; }
@@ -230,14 +231,14 @@
     var s = select(M.scenarios.map(function (x) { return [x, M.labels[x][PT ? 'pt' : 'en']]; }), sc);
     var c = el('div', 'chf-ctls'); c.appendChild(ctl(T.scen, s)); pane.appendChild(c);
     var out = el('div'); pane.appendChild(out);
-    pane.appendChild(el('p', 'chf-say', esc(fill(T.say4, { n: M.reps, m: M.machines, f: M.machines_f === null ? '–' : M.machines_f, h: M.heavy_reps }))));
+    pane.appendChild(el('p', 'chf-say', esc(fill(T.say4, { n: M.reps, m: M.machines, f: M.machines_f === null ? NA : M.machines_f, h: M.heavy_reps }))));
     function draw() {
       out.innerHTML = '';
       var rows = M.rows.filter(function (r) { return r.scenario === sc; });
       out.appendChild(table(T.h4, rows.map(function (r) {
         var ok = r.coverage !== null && Math.abs(r.coverage - 0.95) <= 2 * (r.mcse_coverage || 0);
-        var cov = r.coverage === null ? '–' : '<span style="color:' + (ok ? COL.ok : COL.bad) + '">' + pct(r.coverage) + '</span>';
-        return [esc(r.method), esc(estName(r.estimand)), nf(r.bias, 2), nf(r.mcse_bias, 2), cov, r.coverage === null ? '–' : pct(r.mcse_coverage), nf(r.rmse, 2), nf(r.n)];
+        var cov = r.coverage === null ? NA : '<span style="color:' + (ok ? COL.ok : COL.bad) + '">' + pct(r.coverage) + '</span>';
+        return [esc(r.method), esc(estName(r.estimand)), nf(r.bias, 2), nf(r.mcse_bias, 2), cov, r.coverage === null ? NA : pct(r.mcse_coverage), nf(r.rmse, 2), nf(r.n)];
       })));
     }
     s.onchange = function () { sc = s.value; draw(); };

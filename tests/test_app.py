@@ -158,3 +158,9 @@ def test_sample_keeps_one_copy_of_each_column(tmp_path):
     cols = list(pd.read_csv(path, nrows=2).columns)
     assert not [c for c in cols if c.endswith("_machine")]
     assert len(cols) == len(set(cols))
+
+
+def test_app_text_has_no_dashes():
+    for name in ("core.js", "sim.js", "sim.css"):
+        text = (ROOT / "app" / name).read_text(encoding="utf-8")
+        assert "—" not in text and "–" not in text, name

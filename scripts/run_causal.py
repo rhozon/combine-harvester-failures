@@ -128,7 +128,7 @@ def _etl_slice(obs, machines, days, careful, seed):
     return etl(d, careful=careful), log
 
 
-def main(argv=None):
+def parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser()
     ap.add_argument("--world", default="world-v1")
     ap.add_argument("--scenario", default="a")
@@ -136,11 +136,16 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=70_000)
     ap.add_argument("--boot", type=int, default=20)
     ap.add_argument("--forest-rows", type=int, default=300_000)
-    ap.add_argument("--etl-machines", type=int, default=60)
+    # 60 machines over 15 days is 323 million raw frames, more than 32 GB of memory holds
+    ap.add_argument("--etl-machines", type=int, default=20)
     ap.add_argument("--etl-days", type=int, default=15)
     ap.add_argument("--only", default="c1,c2,c3,c4,c5,c6,c7,c8,c9,sens,policy,etl")
     ap.add_argument("--out", default=None)
-    a = ap.parse_args(argv)
+    return ap
+
+
+def main(argv=None):
+    a = parser().parse_args(argv)
     only = set(a.only.split(","))
     files = generator_files()
     out_dir = ROOT / "results" / "causal"

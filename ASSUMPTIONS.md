@@ -114,5 +114,5 @@ time in hours. There is no money anywhere in the model.
 | Truth (E1 to E4) | 400 machines, 10 replications for E1, 4 for E2 and E3, 3 for E4 | design 3.5; the Monte Carlo error of each truth is in its file |
 | One-fleet estimates (prediction and causal) | 400 machines | design 5 |
 | Monte Carlo | 100 machines (f: 40), 50 replications, heavy methods on 20 | 400 machines would take more than 90 hours on 12 cores; see `docs/mc-runtime.md` |
-| Data quality slice | 60 machines, 15 days, 5% of each defect | raw CAN frames at their own rates do not fit in memory for the whole fleet |
+| Data quality slice | 20 machines, 15 days, 5% of each defect | raw CAN frames at their own rates do not fit in memory for the whole fleet; 60 machines over 15 days (323 million frames) did not fit in 32 GB either |
 

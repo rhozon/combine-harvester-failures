@@ -125,6 +125,11 @@ def complete_sequences(panel: pd.DataFrame, cols: list, seq: str = "seq") -> pd.
     return panel[~panel[seq].isin(bad)]
 
 
+def slice_crops(s: pd.DataFrame) -> list:
+    """The crops the data-quality slice actually cut, each once."""
+    return sorted(set(s.crop.astype(str)))
+
+
 def _etl_slice(obs, machines, days, careful, seed):
     ids = sorted(obs.windows.machine_id.unique()[:machines].tolist())
     w = obs.windows[obs.windows.machine_id.isin(ids)]
@@ -283,9 +288,10 @@ def main(argv=None):
         save("policy", out, t0)
     if "etl" in only:
         t0 = time.time()
-        rows = {}
+        rows, crops = {}, set()
         for careful in (True, False):
             s, log = _etl_slice(obs, a.etl_machines, a.etl_days, careful, a.seed)
+            crops.update(slice_crops(s))
             s = s.assign(after_downtime=s.after_downtime.astype(float))
             pnl = window_panel(s)
             rows["careful" if careful else "careless"] = {
@@ -296,7 +302,8 @@ def main(argv=None):
                                         lambda st: np.full(st["n"], 0.7), n_boot=0, seed=a.seed, scale=600.0))}
         rows["careless_minus_careful"] = {k: rows["careless"][k]["value"] - rows["careful"][k]["value"]
                                           for k in ("C2", "C4", "C5")}
-        rows["slice"] = {"machines": a.etl_machines, "days": a.etl_days, "defect_rate": 0.05}
+        rows["slice"] = {"machines": a.etl_machines, "days": a.etl_days, "defect_rate": 0.05,
+                         "crops": sorted(crops)}
         save("etl_bias", rows, t0)
     print("wrote", path, flush=True)
 

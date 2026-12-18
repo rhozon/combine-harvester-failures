@@ -240,8 +240,10 @@ Um registro CAN real chega com buracos, sensores travados e fora de faixa, quadr
 códigos de falha apagados, fluxo de massa sem calibração, sensor de umidade derivando e plataforma trocada entre
 máquinas. Os mesmos estimadores rodaram em {etl_slice_machines:d} máquinas ao longo de {etl_slice_days:d} dias de
 quadros brutos com {etl_slice_defect_rate:%0} de cada defeito, uma vez por um pipeline cuidadoso e outra por um
-descuidado. [[etl_crops]] O descuidado moveu a estimativa do grafo causal em {etl_diff_c2:+.2f} embuchamentos a cada 100 horas, a do
-modelo estrutural marginal em {etl_diff_c4:+.2f} e a da fórmula g em {etl_diff_c5:+.2f}.
+descuidado. [[etl_crops]] O descuidado moveu a estimativa do grafo causal em {etl_diff_c2:+.2f} embuchamentos a cada 100 horas e a da
+fórmula g em {etl_diff_c5:+.2f}. O modelo estrutural marginal quase não se mexeu ({etl_diff_c4:+.2f}), mas nesse
+recorte pequeno ele fica perto de zero dos dois jeitos ({etl_careful_c4:+.2f} no cuidadoso, {etl_careless_c4:+.2f} no
+descuidado), então não diz nada aqui.
 :::
 
 ::: {.rh-section}

@@ -164,3 +164,42 @@ def test_app_text_has_no_dashes():
     for name in ("core.js", "sim.js", "sim.css"):
         text = (ROOT / "app" / name).read_text(encoding="utf-8")
         assert "—" not in text and "–" not in text, name
+
+
+_SIM_HARNESS = r"""
+const vm = require('vm'), fs = require('fs');
+function fake(tag) {
+  const t = { tagName: tag, children: [], style: {}, attrs: {},
+    classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+    appendChild(c) { this.children.push(c); return c; },
+    setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
+    get firstChild() { return this.children[0] || null; }, get lastChild() { return this.children[this.children.length - 1] || null; } };
+  return new Proxy(t, { get(o, k) { return k in o ? o[k] : (typeof k === 'string' ? function () { return fake('x'); } : undefined); } });
+}
+const root = fake('div'); root.setAttribute('data-src', 'data.json');
+const cfgs = [];
+function Chart(c, cfg) { cfgs.push(cfg); this.data = cfg.data; this.options = cfg.options; }
+Chart.prototype.update = function () {}; Chart.prototype.destroy = function () {};
+const data = JSON.parse(fs.readFileSync(APP + '/data.json', 'utf8'));
+const ctx = { console, URL, setTimeout, Promise, Number, Math, JSON, Array, Object, String, isFinite,
+  location: { search: '', href: 'http://localhost/page.html' },
+  document: { documentElement: { lang: LANG }, getElementById: () => root, createElement: fake },
+  fetch: () => Promise.resolve({ ok: true, json: () => data }) };
+ctx.window = ctx; ctx.window.Chart = Chart; ctx.globalThis = ctx;
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(APP + '/core.js', 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(APP + '/sim.js', 'utf8'), ctx);
+setTimeout(() => {
+  root.children[0].children.forEach(b => b.onclick());
+  console.log(JSON.stringify(cfgs.map(c => (c.options || {}).locale || null)));
+}, 50);
+"""
+
+
+@needs_node
+@pytest.mark.parametrize("lang,loc", [("en", "en-US"), ("pt-BR", "pt-BR")])
+def test_charts_format_numbers_in_page_language(lang, loc):
+    script = f"const APP={json.dumps(str(ROOT / 'app'))};const LANG={json.dumps(lang)};" + _SIM_HARNESS
+    locs = json.loads(_node(script))
+    assert locs, "no chart was built"
+    assert set(locs) == {loc}

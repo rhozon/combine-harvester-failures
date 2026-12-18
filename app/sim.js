@@ -88,7 +88,7 @@
   }
   function range(g, val) { var r = el('input'); r.type = 'range'; r.min = g[0]; r.max = g[1]; r.step = g[2]; r.value = val; return r; }
   var charts = [];
-  function chart(box, cfg) { if (!window.Chart) return null; var c = el('canvas'); box.appendChild(c); var ch = new window.Chart(c, cfg); charts.push(ch); return ch; }
+  function chart(box, cfg) { if (!window.Chart) return null; var c = el('canvas'); box.appendChild(c); cfg.options = cfg.options || {}; cfg.options.locale = LOC; var ch = new window.Chart(c, cfg); charts.push(ch); return ch; }
 
   // ---------------------------------------------------------------- Cab
   function cabTab(D, pane) {

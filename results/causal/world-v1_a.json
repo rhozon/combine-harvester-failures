@@ -1,0 +1,377 @@
+{
+ "world": "world-v1",
+ "scenario": "a",
+ "machines": 400,
+ "seed": 70000,
+ "files": {
+  "rotor/__init__.py": "7d4680a27fc8e96674bea46da21263d0a96c4d304a328d031f390ede2ae4a144",
+  "rotor/can_raw.py": "b9e5ba04897ef9e08288fec4310781865d95b5e4cdf11b1845ea5765620bf222",
+  "rotor/causal.py": "a0f3d51eb74bf092ecd40678b9c5df1bffebb917e5bb9f88b6a4daa70335d1cb",
+  "rotor/crop.py": "ee4ec77eea85d1d334180296acf2998f89c14f6b9d67abb985379e38720ea16a",
+  "rotor/dag.py": "95ac9272962557b87018be045d308938e203c924b9e0dd3aa876fed05af41f6a",
+  "rotor/estimands.py": "2c94739fedad2ee14ba1257076709d00f26940a63e34033f52cf002a194d41e3",
+  "rotor/etl.py": "70e21dadbbd4225ae5ce9a908659cacb21b09eae441ae972bda5bdf81f2b4e71",
+  "rotor/machine.py": "023c2f9730be2bf49368578f1b45e82c429c276ea2c4b25451c29d474c43e8d4",
+  "rotor/operator.py": "bcff88f9312dca2449a3a64a7c4ac58869e7f171a3379660f6e695300afb9c63",
+  "rotor/policies.py": "189164cea573ab4e5c7a1928c4d6fc5f4e591bc678a06f49741d3f42f32d6a3b",
+  "rotor/policy.py": "7926153a63313bb0ced54fd93f8f09b9b3026bd1a377545c6e2df70cdc324dff",
+  "rotor/rng.py": "af0b08dd31d58dbc173b4bed7e855c461f7ea59fddb18f5a8b4fcf10a75524df",
+  "rotor/rules.py": "f8931f4724e88a668960e1f0e203ee29ee49ea30c9416c5abca205512ceec60b",
+  "rotor/sensors.py": "f1fe4ab36881c82dc77308bea4209e6e45763b72583449bbb4989450379e851e",
+  "rotor/types.py": "f272ecaee639698f1101bd33116d2b4df401765a997ffc6fa490f1dfa6351dcf",
+  "rotor/weather.py": "8891cfa7b8c1b79edcd24109e150259c226f6a95e35bd6c1a1b29f5b4febc808",
+  "rotor/world.py": "ab19f31953f919e225ea827daa110e235c156f2cf2b3222456d5c3087eced305",
+  "configs/world.yaml": "b41bbd5e732900517b74e70b59daea8c4d55d74963a840c36fb15ae674ce011b",
+  "configs/calendar.yaml": "cde78750b069045e2affec89dcf36b50ccff8e7702388da3c3c3ff77a1940b37",
+  "public/weather_daily.csv": "608b579654feef413f70a09d6b4b5968ea3db68bfabb9866e8b0de2cd3cba218"
+ },
+ "seconds": {
+  "C1": 8.4,
+  "C2": 10.1,
+  "C3": 15.6,
+  "C4": 36.8,
+  "C5": 1261.9,
+  "C6": 302.2,
+  "C7": 65.4,
+  "C8": 9.6,
+  "C9": 2.1,
+  "sensitivity": 0.1,
+  "policy": 234.7,
+  "etl_bias": 1721.5
+ },
+ "truth_throughput_plugs_per_100h": {
+  "value": 2.0309084306,
+  "mcse": 0.0182146159
+ },
+ "adjustment_set": [
+  "architecture",
+  "auto_feed",
+  "belt_slip_lag",
+  "crop",
+  "days_into_window",
+  "dealer_km",
+  "grain_moisture",
+  "hour",
+  "muni",
+  "plug_lag",
+  "power_class",
+  "rain_forecast",
+  "rain_mm",
+  "rain_prev",
+  "rh_day",
+  "rotor_pressure_lag",
+  "yield_sc_ha"
+ ],
+ "hidden_confounders": [
+  "group_management",
+  "operator_skill"
+ ],
+ "C1": {
+  "value": 0.8140951757646946,
+  "se": 0.06676904797614028,
+  "ci": [
+   0.6832302464494326,
+   0.9449601050799565
+  ],
+  "note": "C1 naive: all readings as controls",
+  "truth": 2.0309084306,
+  "bias": -1.2168132548353052,
+  "covers": false
+ },
+ "C2": {
+  "value": 1.5583242614577868,
+  "se": 0.05834306773353942,
+  "ci": [
+   1.4439739499524686,
+   1.672674572963105
+  ],
+  "note": "C2 graph adjustment set",
+  "truth": 2.0309084306,
+  "bias": -0.472584169142213,
+  "covers": false
+ },
+ "C3": {
+  "value": 1.7415021710304837,
+  "se": 0.06708294564550901,
+  "ci": [
+   1.610022013588428,
+   1.8729823284725393
+  ],
+  "note": "C3 fixed effects by machine_id, operator_id",
+  "truth": 2.0309084306,
+  "bias": -0.28940625956951616,
+  "covers": false
+ },
+ "C4": {
+  "truncated": {
+   "value": 1.0512868968373328,
+   "se": 0.30030516207052876,
+   "ci": [
+    0.46269959480763256,
+    1.639874198867033
+   ],
+   "note": "C4 MSM-IPW, ESS=49737 of 3245875, 89.1 effective machines, weights truncated at 1%/99%",
+   "truth": 2.0309084306,
+   "bias": -0.979621533762667,
+   "covers": false
+  },
+  "untruncated": {
+   "value": 0.12445127711693382,
+   "se": null,
+   "ci": [
+    null,
+    null
+   ],
+   "note": "C4 MSM-IPW, ESS=5 of 3245875, 1.0 effective machines, weights truncated at 0%/100%: no interval",
+   "truth": 2.0309084306,
+   "bias": -1.9064571534830659,
+   "covers": false
+  },
+  "warnings": [
+   "extreme weights (max/median 1.01e+304, ESS 49737 of 3245875): truncated at the 1% and 99% percentiles",
+   "extreme weights (max/median 1.01e+304, ESS 5 of 3245875): truncated at the 0% and 100% percentiles"
+  ]
+ },
+ "C5": {
+  "value": 1.8425689268147918,
+  "se": 0.054707993159787145,
+  "ci": [
+   1.742407455687124,
+   1.933334891535416
+  ],
+  "note": "C5 g-formula, 20 cluster bootstrap draws",
+  "truth": 2.0309084306,
+  "bias": -0.18833950378520803,
+  "covers": false
+ },
+ "C6": {
+  "value": 1.8900023243640316,
+  "se": 0.05677610782545398,
+  "ci": [
+   1.778723197843779,
+   2.001281450884284
+  ],
+  "note": "C6 DML, LightGBM nuisances, 5 folds by machine",
+  "truth": 2.0309084306,
+  "bias": -0.14090610623596822,
+  "covers": false
+ },
+ "C7": {
+  "cells": [
+   {
+    "soy": 0.0,
+    "axial": 0.0,
+    "mean": 1.6352413298760633,
+    "size": 64318
+   },
+   {
+    "soy": 0.0,
+    "axial": 1.0,
+    "mean": 2.0278673355094283,
+    "size": 105489
+   },
+   {
+    "soy": 1.0,
+    "axial": 0.0,
+    "mean": 2.03225729090327,
+    "size": 50924
+   },
+   {
+    "soy": 1.0,
+    "axial": 1.0,
+    "mean": 1.7214407059244932,
+    "size": 79269
+   }
+  ],
+  "pehe_per_100h": 0.287079196005139,
+  "rows": 300000,
+  "truth_cells": [
+   {
+    "soy": 0.0,
+    "axial": 0.0,
+    "value": 1.9405548592096322
+   },
+   {
+    "soy": 0.0,
+    "axial": 1.0,
+    "value": 1.8804170151794635
+   },
+   {
+    "soy": 1.0,
+    "axial": 0.0,
+    "value": 2.297514358983554
+   },
+   {
+    "soy": 1.0,
+    "axial": 1.0,
+    "value": 2.124100487661898
+   }
+  ],
+  "note": "cells crop x architecture; the truth averages E3 over straw and green-stem terciles, weighted by windows"
+ },
+ "C8": {
+  "value": -0.6159747443758716,
+  "se": 0.17922578142034196,
+  "ci": [
+   -0.9672508210607899,
+   -0.2646986676909534
+  ],
+  "note": "C8 target trial, clone-censor-weight, grace 30 days, 100 bootstrap draws",
+  "truth": -0.38750722600000004,
+  "bias": -0.2284675183758716,
+  "covers": true
+ },
+ "C9": {
+  "valid_2sls": {
+   "value": -0.6200897243499739,
+   "se": 0.376318092289673,
+   "ci": [
+    -1.3576596319685532,
+    0.11748018326860543
+   ],
+   "note": "C9 2SLS, instrument dealer_shortage",
+   "truth": -0.38750722600000004,
+   "bias": -0.23258249834997385,
+   "covers": true
+  },
+  "invalid_2sls": {
+   "value": 2.4381431324057417,
+   "se": 1.6075743981386104,
+   "ci": [
+    -0.7126447904145885,
+    5.588931055226071
+   ],
+   "note": "C9 2SLS, instrument dealer_km",
+   "truth": -0.38750722600000004,
+   "bias": 2.8256503584057415,
+   "covers": true
+  },
+  "valid_2sri_any_failure": {
+   "value": -0.23167139656646948,
+   "se": 0.058392906558055284,
+   "ci": [
+    -0.34611939037287054,
+    -0.1172234027600684
+   ],
+   "note": "C9 2SRI (logit control function), instrument dealer_shortage, 50 bootstrap draws"
+  },
+  "first_stage_corr": {
+   "dealer_shortage": -0.4338755463032334,
+   "dealer_km": 0.17119531256923906
+  }
+ },
+ "sensitivity": {
+  "C2_as_risk_ratio": 1.5037472126440885,
+  "e_value": 2.374096836008617,
+  "e_value_ci_bound": 2.294228524568302,
+  "robustness_value": 0.7144875377093438,
+  "baseline_plugs_per_100h": 3.0934647822235912,
+  "note": "C2 as a risk ratio against the observed plug rate; robustness value with machines as the degrees of freedom of the cluster-robust t"
+ },
+ "policy": {
+  "rule": "if straw_10h <= 13.757: (power_class <= 1 ? push : push) else: (rain_forecast <= 0 ? steady : push)",
+  "actions_taken": [
+   18020,
+   23812,
+   19000
+  ],
+  "dr_train_mean_per_day": 66.30188029576463,
+  "value": {
+   "plugs_per_100h": 3.5106706645591337,
+   "downtime_per_100h": 4.056964189155639,
+   "loss_sc_ha": 0.6925775408744812,
+   "area_ha_h": 7.493663828736678,
+   "ha_equiv": 3891.2397749715933,
+   "p_fail_season_belt": 0.10083333333333333,
+   "p_fail_season_bearing": 0.08833333333333333,
+   "p_fail_season_engine_cooling": 0.10416666666666667,
+   "p_fail_season_knife": 0.0875,
+   "p_fail_season_hydrostatic": 0.050833333333333335,
+   "p_fail_season_concave": 0.03833333333333333,
+   "p_fail_season_fire": 0.0,
+   "rmst_first_failure": 231.39586755668884
+  },
+  "oracle_value_ha_equiv": 4443.780794845349,
+  "best_constant": {
+   "push": 4382.900137163902,
+   "steady": 3657.237790291311,
+   "careful": 3241.4157907212843
+  },
+  "regret_ha_equiv": 552.5410198737559
+ },
+ "etl_bias": {
+  "careful": {
+   "windows": 15151,
+   "C2": {
+    "value": 0.8755487983692902,
+    "se": 0.5317997669701238,
+    "ci": [
+     -0.16675959187894573,
+     1.9178571886175262
+    ],
+    "note": "C2 graph adjustment set"
+   },
+   "C4": {
+    "value": 0.005386741210574586,
+    "se": null,
+    "ci": [
+     null,
+     null
+    ],
+    "note": "C4 MSM-IPW, ESS=215 of 14372, 2.6 effective machines, weights truncated at 1%/99%: no interval"
+   },
+   "C5": {
+    "value": 1.108530546692546,
+    "se": null,
+    "ci": [
+     null,
+     null
+    ],
+    "note": "C5 g-formula, 0 cluster bootstrap draws"
+   }
+  },
+  "careless": {
+   "windows": 12406,
+   "C2": {
+    "value": 0.39488096554820457,
+    "se": 0.5916576951793179,
+    "ci": [
+     -0.7647468081792359,
+     1.5545087392756451
+    ],
+    "note": "C2 graph adjustment set"
+   },
+   "C4": {
+    "value": 0.01952998768062017,
+    "se": null,
+    "ci": [
+     null,
+     null
+    ],
+    "note": "C4 MSM-IPW, ESS=199 of 12402, 3.0 effective machines, weights truncated at 1%/99%: no interval"
+   },
+   "C5": {
+    "value": 0.7993275957350284,
+    "se": null,
+    "ci": [
+     null,
+     null
+    ],
+    "note": "C5 g-formula, 0 cluster bootstrap draws"
+   }
+  },
+  "careless_minus_careful": {
+   "C2": -0.48066783282108566,
+   "C4": 0.014143246470045584,
+   "C5": -0.3092029509575175
+  },
+  "slice": {
+   "machines": 20,
+   "days": 15,
+   "defect_rate": 0.05,
+   "crops": [
+    "corn"
+   ]
+  }
+ }
+}

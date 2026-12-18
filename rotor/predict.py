@@ -316,16 +316,24 @@ def _binary(x: pd.Series) -> bool:
 
 
 def _ddesign(fit: HazardFit, df: pd.DataFrame, v: str) -> np.ndarray:
-    """Derivative of the design matrix with respect to feature v (columns of v and of its products)."""
+    """Derivative of the design matrix with respect to feature v (columns of v and of its products). Missing
+    values take the fit's fill, as in HazardFit.design."""
+    def col(c):
+        x = df[c].to_numpy(float).copy()
+        bad = ~np.isfinite(x)
+        if bad.any() and c in fit.fill:
+            x[bad] = fit.fill[c]
+        return x
+
     D = np.zeros((len(df), len(fit.names)))
     for j, c in enumerate(fit.features, start=1):
         if c == v:
             D[:, j] = 1.0
     for j, (a, b) in enumerate(fit.pairs, start=1 + len(fit.features)):
         if a == v:
-            D[:, j] += df[b].to_numpy(float)
+            D[:, j] += col(b)
         if b == v:
-            D[:, j] += df[a].to_numpy(float)
+            D[:, j] += col(a)
     return D
 
 

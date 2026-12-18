@@ -39,6 +39,16 @@ def test_ai_norton_matches_finite_difference(link):
     assert eff.se > 0
 
 
+def test_ai_norton_fills_missing_lags_like_the_fit():
+    df = _toy(seed=5)
+    df.loc[df.index[::20], "x2"] = np.nan          # the first window of each machine has no lag
+    fit = discrete_hazard(df, "y", ["x1", "x2"], [("x1", "x2")], link="logit", frailty=False)
+    eff = ai_norton(fit, df, ("x1", "x2"))
+    same = ai_norton(fit, df.fillna({"x2": fit.fill["x2"]}), ("x1", "x2"))
+    assert np.isfinite(eff.mean) and np.isfinite(eff.se)
+    assert abs(eff.mean - same.mean) < 1e-5        # design fills a missing product with fill x fill
+
+
 def test_ai_norton_can_flip_sign():
     df = _toy(b=(0.0, 2.0, 2.0, 0.3), scale=1.5, seed=3)
     fit = discrete_hazard(df, "y", ["x1", "x2"], [("x1", "x2")], link="logit", frailty=False)
@@ -194,3 +204,11 @@ def test_cloglog_frailty_hazard_converges_on_the_world(small_world):
     assert np.isfinite(h["cloglog"]).all() and h["cloglog"].std() > 0
     from scipy.stats import spearmanr
     assert spearmanr(h["cloglog"], h["logit"])[0] > 0.95
+
+
+def test_top_candidate_pairs_matches_either_order_and_skips_outsiders():
+    from scripts.run_prediction import top_candidate_pairs
+    ranked = ["hour x rain_forecast", "belt_slip x rotor_pressure", "rotor_pressure x belt_slip",
+              "grain_moisture x coolant_c", "oil_kpa x engine_rpm"]
+    cands = {"rotor_pressure x belt_slip", "coolant_c x grain_moisture", "oil_kpa x engine_rpm"}
+    assert top_candidate_pairs(ranked, cands, k=2) == ["rotor_pressure x belt_slip", "coolant_c x grain_moisture"]

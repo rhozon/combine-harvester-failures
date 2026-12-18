@@ -70,6 +70,20 @@ def _truth_set(world: str, scenario: str, horizon: str = "plug_30min"):
     return {_signed(p, r) for p, r in zip(t.pair[keep], t.reri[keep])}, set(t.pair)
 
 
+def top_candidate_pairs(ranked: list, candidates: set, k: int = 10) -> list:
+    """The first k distinct pairs of a ranking that are among the candidate pairs, in either order, named as the
+    candidates name them: the ruler the truth and RERI use."""
+    canon = {frozenset(c.split(" x ")): c for c in candidates}
+    out = []
+    for p in ranked:
+        c = canon.get(frozenset(p.split(" x ")))
+        if c is not None and c not in out:
+            out.append(c)
+            if len(out) == k:
+                break
+    return out
+
+
 def _alarm_scores(name, p_tr, p_te, win_te, ev_te):
     thr = np.quantile(p_tr, 1 - ALARM_RATE)
     alarm = p_te >= thr
@@ -210,7 +224,7 @@ def main(argv=None):
     g1 = lgbm_hazard(df[tr], fcols, "y1", seed=a.seed)
     g3 = lgbm_hazard(df[tr], fcols, "y3", seed=a.seed)
     p3_scores = _scores(g1.predict(df[te]), g3.predict(df[te]), w.y1[te], w.y3[te], "P3 lgbm")
-    sp = shap_pairs(g3, df[tr], top=20, n=3000, seed=a.seed)
+    sp = shap_pairs(g3, df[tr], top=len(fcols) ** 2, n=3000, seed=a.seed)
     sp["pair"] = [pair_name((_sensor_of(x), _sensor_of(y))) for x, y in zip(sp.a, sp.b)]
     sp = sp[[_sensor_of(x) != _sensor_of(y) for x, y in zip(sp.a, sp.b)]]
     found_shap = set(sp.pair.head(10))
@@ -292,9 +306,11 @@ def main(argv=None):
     rec = {}
     if true_set is not None:
         unsigned = {t.rsplit(" x [", 1)[0] for t in true_set}
+        found_shap_c = set(top_candidate_pairs(list(sp.pair), all_pairs, k=10))
         for name, found, truth in (("P1_product_coefficient", found_mult, true_set), ("P1_reri", found_add, true_set),
                                    ("P1_ai_norton_lagged", found_an, true_set),
-                                   ("P3_shap_top10_unsigned", found_shap, unsigned)):
+                                   ("P3_shap_top10_unsigned", found_shap, unsigned),
+                                   ("P3_shap_top10_candidates", found_shap_c, unsigned)):
             prec, recall = interaction_recovery(found, truth)
             rec[name] = {"found": sorted(found), "precision": prec, "recall": recall}
         rec["true"] = sorted(true_set)

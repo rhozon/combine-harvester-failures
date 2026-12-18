@@ -212,7 +212,20 @@ brackets:
 | e, plugging by threshold, not a smooth curve | {mc_e_c1_bias:+.2f} ({mc_e_c1_cov:%0}) | {mc_e_c2_bias:+.2f} ({mc_e_c2_cov:%0}) | {mc_e_c3_bias:+.2f} ({mc_e_c3_cov:%0}) | {mc_e_c5_bias:+.2f} ({mc_e_c5_cov:%0}) | {mc_e_c6_bias:+.2f} ({mc_e_c6_cov:%0}) |
 | f, a fleet of {mc_f_machines:d} | {mc_f_c1_bias:+.2f} ({mc_f_c1_cov:%0}) | {mc_f_c2_bias:+.2f} ({mc_f_c2_cov:%0}) | {mc_f_c3_bias:+.2f} ({mc_f_c3_cov:%0}) | {mc_f_c5_bias:+.2f} ({mc_f_c5_cov:%0}) | {mc_f_c6_bias:+.2f} ({mc_f_c6_cov:%0}) |
 
-<!-- SCENARIO NOTES: written once b, c and e close -->
+Each change breaks a different method, and no column is right in every row.
+
+- **b.** A stronger hidden operator pulls fixed effects to {mc_b_c3_bias:+.2f}, covering {mc_b_c3_cov:%0} of the time;
+  double ML stays at {mc_b_c6_bias:+.2f}.
+- **c.** With automatic control on most machines, the two feed levels rarely meet under the same conditions. The true
+  effect shrinks to {mc_c_c6_truth:+.2f}; double ML lands {mc_c_c6_bias:+.2f} off and covers {mc_c_c6_cov:%0}, while
+  the g-formula is at {mc_c_c5_bias:+.2f}.
+- **d.** Losing telemetry on wet ground leaves the other methods close to the base case, but the g-formula slips to
+  {mc_d_c5_bias:+.2f} and covers {mc_d_c5_cov:%0}.
+- **e.** When plugging jumps at a threshold, fixed effects and double ML overshoot ({mc_e_c3_bias:+.2f} and
+  {mc_e_c6_bias:+.2f} on a true {mc_e_c6_truth:+.2f}) and cover {mc_e_c3_cov:%0} and {mc_e_c6_cov:%0}; the causal graph
+  adjustment, behind both in the base case, comes closest at {mc_e_c2_bias:+.2f}.
+- **f.** With {mc_f_machines:d} machines, fixed effects and double ML still hold. The parts shortage instrument fits in
+  only {mc_f_c9_valid_n:d} of {mc_f_reps:d} fleets.
 :::
 
 ::: {.rh-section}

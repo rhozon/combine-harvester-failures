@@ -225,14 +225,28 @@ def count_tests(root: Path | str = ".") -> dict:
     return {"n_tests": run("slow or not slow"), "n_slow": run("slow")}
 
 
+PAGE = "combine-harvester-failures.qmd"
+
+
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Write README.md from docs/templates/README.md.tmpl and results/.")
+    ap = argparse.ArgumentParser(description="Write README.md, and with --pages the English and Portuguese case "
+                                             "pages, from docs/templates/ and results/.")
     ap.add_argument("--root", default=".")
+    ap.add_argument("--pages", help="site folder: writes portfolio/ and pt/portfolio/" + PAGE)
     a = ap.parse_args(argv)
     root = Path(a.root)
-    t = (root / "docs" / "templates" / "README.md.tmpl").read_text(encoding="utf-8")
-    (root / "README.md").write_text(render(t, root, "en", extra=count_tests(root)), encoding="utf-8", newline="\n")
-    print("wrote README.md")
+    templates = root / "docs" / "templates"
+    counts = count_tests(root)
+    targets = [("README.md.tmpl", "en", root / "README.md")]
+    if a.pages:
+        site = Path(a.pages)
+        targets += [("page-en.qmd.tmpl", "en", site / "portfolio" / PAGE),
+                    ("page-pt.qmd.tmpl", "pt", site / "pt" / "portfolio" / PAGE)]
+    for name, lang, dest in targets:
+        text = render((templates / name).read_text(encoding="utf-8"), root, lang, extra=counts)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(text, encoding="utf-8", newline="\n")
+        print("wrote", dest)
 
 
 if __name__ == "__main__":

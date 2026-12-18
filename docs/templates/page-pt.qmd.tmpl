@@ -217,7 +217,20 @@ cobertura entre parênteses:
 | e, embuchamento por limiar, não por curva suave | {mc_e_c1_bias:+.2f} ({mc_e_c1_cov:%0}) | {mc_e_c2_bias:+.2f} ({mc_e_c2_cov:%0}) | {mc_e_c3_bias:+.2f} ({mc_e_c3_cov:%0}) | {mc_e_c5_bias:+.2f} ({mc_e_c5_cov:%0}) | {mc_e_c6_bias:+.2f} ({mc_e_c6_cov:%0}) |
 | f, frota de {mc_f_machines:d} | {mc_f_c1_bias:+.2f} ({mc_f_c1_cov:%0}) | {mc_f_c2_bias:+.2f} ({mc_f_c2_cov:%0}) | {mc_f_c3_bias:+.2f} ({mc_f_c3_cov:%0}) | {mc_f_c5_bias:+.2f} ({mc_f_c5_cov:%0}) | {mc_f_c6_bias:+.2f} ({mc_f_c6_cov:%0}) |
 
-<!-- SCENARIO NOTES: written once b, c and e close -->
+Cada mudança quebra um método diferente, e nenhuma coluna acerta em todas as linhas.
+
+- **b.** Um operador escondido mais forte puxa os efeitos fixos para {mc_b_c3_bias:+.2f}, com cobertura de
+  {mc_b_c3_cov:%0}; o double ML fica em {mc_b_c6_bias:+.2f}.
+- **c.** Com controle automático na maioria das máquinas, os dois níveis de alimentação quase nunca se encontram nas
+  mesmas condições. O efeito verdadeiro cai para {mc_c_c6_truth:+.2f}; o double ML erra por {mc_c_c6_bias:+.2f} e cobre
+  {mc_c_c6_cov:%0}, enquanto a fórmula g fica em {mc_c_c5_bias:+.2f}.
+- **d.** Perder telemetria no terreno úmido deixa os outros métodos perto do cenário base, mas a fórmula g escorrega
+  para {mc_d_c5_bias:+.2f} e cobre {mc_d_c5_cov:%0}.
+- **e.** Quando o embuchamento salta num limiar, efeitos fixos e double ML passam do ponto ({mc_e_c3_bias:+.2f} e
+  {mc_e_c6_bias:+.2f} sobre um efeito verdadeiro de {mc_e_c6_truth:+.2f}) e cobrem {mc_e_c3_cov:%0} e {mc_e_c6_cov:%0};
+  o ajuste pelo grafo causal, atrás dos dois no cenário base, chega mais perto, com {mc_e_c2_bias:+.2f}.
+- **f.** Com {mc_f_machines:d} máquinas, efeitos fixos e double ML ainda se seguram. O instrumento da falta de peças só
+  ajusta em {mc_f_c9_valid_n:d} de {mc_f_reps:d} frotas.
 :::
 
 ::: {.rh-section}

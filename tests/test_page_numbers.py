@@ -153,6 +153,19 @@ def test_blocks_name_a_planted_trio(tree):
         "- Alimentação acima de 0,9, umidade da palha acima de 22% e haste verde acima de 0,2: mais que aditivo")
 
 
+def test_main_writes_the_readme_and_both_case_pages(tree, monkeypatch):
+    from scripts import page_numbers
+    _put(tree, "docs/templates/README.md.tmpl", "R {truth_thr:.2f} {n_tests:d}")
+    _put(tree, "docs/templates/page-en.qmd.tmpl", "E {truth_thr:.2f} {n_slow:d}")
+    _put(tree, "docs/templates/page-pt.qmd.tmpl", "P {truth_thr:.2f}")
+    monkeypatch.setattr(page_numbers, "count_tests", lambda root: {"n_tests": 7, "n_slow": 1})
+    site = tree / "site"
+    page_numbers.main(["--root", str(tree), "--pages", str(site)])
+    assert (tree / "README.md").read_text(encoding="utf-8") == "R 2.03 7"
+    assert (site / "portfolio" / "combine-harvester-failures.qmd").read_text(encoding="utf-8") == "E 2.03 1"
+    assert (site / "pt" / "portfolio" / "combine-harvester-failures.qmd").read_text(encoding="utf-8") == "P 2,03"
+
+
 def test_collected_reads_the_pytest_summary_line():
     assert collected("tests/test_a.py::t1\n\n104 tests collected in 3.21s\n") == 104
     assert collected("1 test collected in 0.5s") == 1

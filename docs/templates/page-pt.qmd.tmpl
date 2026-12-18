@@ -1,0 +1,325 @@
+---
+title: ""
+pagetitle: "O que faz uma colheitadeira parar no meio da safra: combinações de sensores que avisam e decisões que mudam o risco, Estudo de Caso"
+description: "Uma colheitadeira para quando o rotor embucha ou uma peça quebra. Uma frota sintética de {n_machines:d} colheitadeiras sobre clima e calendário de colheita reais, com cada causa conhecida, põe à prova os métodos que leem os sensores da cabine contra os que estimam o que uma decisão muda: modelos de risco, interação em duas escalas, modelos estruturais marginais, fórmula g, double machine learning, floresta causal, ensaio-alvo e instrumentos, com um app que roda no navegador."
+toc: false
+lang: pt-BR
+---
+
+::: {.rh-section}
+<div class="rh-kicker">Estudo de Caso 30 · Dezembro de 2026</div>
+# O que faz uma colheitadeira parar no meio da safra
+
+<p style="font-family:'IBM Plex Mono',monospace; font-size:.8rem; letter-spacing:.02em;">
+Manutenção preditiva · Rede CAN · Risco em tempo discreto · Eventos recorrentes · Riscos competitivos · Interação em duas escalas · Grafo causal · Modelos estruturais marginais · Fórmula g · Double ML · Floresta causal · Ensaio-alvo · Variáveis instrumentais · Aprendizado de regras · Estudo de simulação · Python · JavaScript · {n_tests:d} testes
+</p>
+:::
+
+::: {.rh-section}
+**Todos os dados de máquina, operador e falha deste case são sintéticos.** O clima diário (NASA POWER) e os
+calendários de colheita (CONAB) de quatro municípios brasileiros são reais. Nenhum fabricante publica registros de
+falha de colheitadeira, então o case monta uma frota em que toda causa é conhecida e mede cada método contra ela.
+Os números abaixo dizem o quanto um método recupera essa verdade, não com que frequência uma máquina real quebra.
+:::
+
+::: {.rh-section}
+## A pergunta de negócio
+
+Uma colheitadeira que para no meio da colheita da soja para na pior hora: a chuva está chegando, a lavoura está
+pronta e cada hora conta. Ela para por dois tipos de motivo. O rotor embucha com palha úmida, e desembuchar custa
+de meia hora a uma hora; ou uma peça quebra (correia, rolamento, arrefecimento do motor, navalha, transmissão
+hidrostática, côncavo), e isso pode custar dias.
+
+A cabine já lê muita coisa: pressão do rotor, patinação da correia, carga e rotação do motor, temperatura do
+arrefecimento, pressão do óleo, umidade do grão, o entupimento da tela do radiador. Quem cuida da frota pede duas
+coisas diferentes a essas leituras.
+
+* **Quais leituras, sozinhas ou juntas, avisam que uma parada vem nos próximos 30 minutos?**
+* **Quais decisões mudam o risco?** Com que força alimentar a máquina, a que hora começar de manhã, de quanto em
+  quanto tempo limpar a tela do radiador, em que rotação girar o rotor, se vale pagar a revisão completa antes da safra.
+:::
+
+::: {.rh-section}
+## A cabine avisa, mas não decide
+
+A patinação da correia sobe antes de um embuchamento. Ela sobe porque o operador está alimentando a máquina além do
+que a palha permite. Um alarme de patinação pode avisar bem e ainda assim não dizer nada sobre com que força
+alimentar: a patinação é sintoma da decisão, não alavanca. Um modelo que prevê bem pode ser lido ao contrário, e a
+decisão que ele sugere pode piorar as coisas.
+
+O mundo deste case tem as armadilhas de uma frota real.
+
+* **A chuva apressa todo mundo.** Com chuva na previsão, o operador alimenta mais forte, começa com a palha úmida e
+  pula a limpeza da tela. Dia de chuva é pior por todos os motivos ao mesmo tempo.
+* **A cabine volta para a decisão.** O operador reduz a alimentação quando a pressão do rotor sobe, então o que ele
+  faz depende do que a cabine mostrou minutos antes.
+* **Algumas causas nunca ficam registradas.** A habilidade do operador e a gestão de cada grupo de fazendas mudam as
+  decisões e as falhas, e nenhuma coluna guarda isso.
+* **O dado não falta ao acaso.** A telemetria cai na baixada úmida, onde o embuchamento acontece; máquina com
+  problema vai para a revenda e some do registro.
+
+A frota: {n_machines:,d} colheitadeiras de rotor axial e de cilindro tangencial, em três classes de potência, ao
+longo de {n_seasons:d} safras de soja e milho em Sorriso (MT), Rio Verde (GO), Cascavel (PR) e Cruz Alta (RS), em
+janelas de 10 minutos.
+:::
+
+::: {.rh-section}
+## A verdade, por intervenção
+
+A verdade não é um coeficiente tirado do gerador. Cada efeito vem de rodar a mesma frota duas vezes, com o mesmo
+clima, as mesmas lavouras e os mesmos operadores, uma vez com cada escolha, e comparar as duas. O gerador e todas as
+verdades foram congelados antes de qualquer método ver os dados.
+
+Alimentar a 90% da capacidade em vez de 70% acrescenta **{truth_thr:.2f} embuchamentos a cada 100 horas de
+trabalho**. É esse o número que cada método causal abaixo tenta recuperar.
+:::
+
+::: {.rh-section}
+## Experimente
+
+Na cabine, escolha a cultura, a hora e a umidade, mexa na velocidade, no rotor e no côncavo e veja a pressão do
+rotor, a patinação, a chance de embuchar nos próximos 30 minutos, a perda de grão e os hectares por hora. As outras
+abas mostram quais pares de leituras avisam juntos (com a verdade a um clique), o que cada decisão faz com área,
+grão e horas, e como cada método se saiu em cada cenário.
+
+```{=html}
+<link rel="stylesheet" href="../../assets/case30/sim.css?v=1">
+<div id="chf-app" data-src="../../assets/case30/data.json?v=1"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="../../assets/case30/core.js?v=1"></script>
+<script src="../../assets/case30/sim.js?v=1"></script>
+```
+:::
+
+::: {.rh-section}
+## 1. Quais leituras avisam
+
+**Método.** Dois modelos da chance de embuchar em cada janela de 10 minutos, treinados em {p_train_machines:d}
+máquinas ao longo de {p_train_seasons:d} safras e testados em {p_test_machines:d} outras máquinas na última safra
+({test_plugs:,d} embuchamentos): um modelo de risco em tempo discreto com fragilidade por máquina (Jenkins, 1995) e
+gradient boosting nas mesmas janelas.
+
+| Modelo | Ordenação dos próximos 30 minutos (AUC) | Inclinação de calibração |
+|---|---|---|
+| Risco em tempo discreto | {p1_auc30:.3f} | {p1_calib:.2f} |
+| Gradient boosting | {p3_auc30:.3f} | {p3_calib:.2f} |
+
+Nenhum dos dois ordena a próxima meia hora muito melhor que uma moeda. A umidade da palha e a haste verde movem o
+embuchamento, e nenhum sensor as lê. Como alarme, o modelo de risco avisou {p1_warned:%0} dos embuchamentos com pelo
+menos 10 minutos de antecedência, com antecedência mediana de {p1_lead_min:.0f} minutos, a {p1_false_per_day:.1f}
+alarmes falsos por máquina e dia.
+
+**Leituras que avisam juntas.** Dos {n_pairs:d} pares de leituras, {n_true_pairs:d} combinações carregam risco
+excedente de embuchamento na verdade. Como quatro formas comuns de encontrá-las se saíram:
+
+| Método | Combinações apontadas | Verdadeiras entre elas |
+|---|---|---|
+| Interação aditiva (RERI) do modelo de risco (Knol e VanderWeele, 2012) | {rec_reri_n:d} | {rec_reri_tp:d} |
+| Termo de produto do mesmo modelo | {rec_product_n:d} | {rec_product_tp:d} |
+| Efeito marginal da interação com leituras defasadas (Ai e Norton, 2003) | {rec_ainorton_n:d} | {rec_ainorton_tp:d} |
+| Dez pares SHAP mais fortes do boosting (Lundberg et al., 2020) | {rec_shap_n:d} | {rec_shap_tp:d} |
+
+A escala aditiva acha cerca de metade delas e não aponta nenhuma falsa. Os pares SHAP, a resposta de praxe num
+painel, apontam para a meta de alimentação do operador, a previsão de chuva, a hora e o histórico de embuchamento:
+preditores reais, nenhum deles uma combinação de leituras que a verdade marca.
+:::
+
+::: {.rh-section}
+## 2. O que muda o risco
+
+**Uma frota de {n_machines:d} máquinas.** Embuchamentos a cada 100 horas acrescentados por alimentar a 90% em vez de
+70% da capacidade; verdade {truth_thr:.2f}.
+
+| Método | Estimativa | Intervalo de 95% |
+|---|---|---|
+| Regressão com todas as leituras como controle | {c1_value:.2f} | {c1_lo:.2f} a {c1_hi:.2f} |
+| Conjunto de ajuste lido do grafo causal | {c2_value:.2f} | {c2_lo:.2f} a {c2_hi:.2f} |
+| Efeitos fixos de máquina e operador | {c3_value:.2f} | {c3_lo:.2f} a {c3_hi:.2f} |
+| Modelo estrutural marginal (Robins et al., 2000) | {c4_value:.2f} | {c4_lo:.2f} a {c4_hi:.2f} |
+| Fórmula g paramétrica | {c5_value:.2f} | {c5_lo:.2f} a {c5_hi:.2f} |
+| Double machine learning (Chernozhukov et al., 2018) | {c6_value:.2f} | {c6_lo:.2f} a {c6_hi:.2f} |
+
+**Quem erra, e por quê.**
+
+* **Todas as leituras como controle** pega menos da metade do efeito. A pressão do rotor e a patinação ficam entre a
+  alimentação e o embuchamento; segurá-las fixas tira a maior parte do caminho que a pergunta quer medir
+  (Westreich e Greenland, 2013).
+* **O grafo causal** corrige isso e ainda fica aquém: a habilidade do operador e a gestão do grupo estão escondidas, e
+  nenhuma variável registrada as bloqueia. Para anular o efeito, uma causa escondida precisaria de razão de risco de
+  {sens_evalue:.2f} com a alimentação e com o embuchamento (VanderWeele e Ding, 2017).
+* **O modelo estrutural marginal** precisa pesar longas sequências de decisões que reagem à cabine. Os pesos se
+  concentram em poucas máquinas: cortados em 1% e 99%, ficam apoiados em {c4_ess_machines:.0f} máquinas efetivas e a
+  estimativa cai; sem corte, em {c4u_ess_machines:.1f}.
+* **A fórmula g e o double machine learning** chegam mais perto. Em muitas frotas o double machine learning fica
+  quase sem viés, embora seu intervalo ainda cubra a verdade menos vezes do que promete.
+
+**Em {mc_a_reps:d} frotas.** Uma frota pode dar sorte. Em {mc_a_reps:d} frotas de {mc_a_machines:d} máquinas (os
+métodos pesados em {mc_a_heavy_reps:d}), viés e cobertura do intervalo de 95%, com seus erros de Monte Carlo
+(Morris et al., 2019):
+
+| Método | Viés | Cobertura |
+|---|---|---|
+| Todas as leituras como controle | {mc_a_c1_bias:+.2f} ({mc_a_c1_mcse_bias:.2f}) | {mc_a_c1_cov:%0} ({mc_a_c1_mcse_cov:%0}) |
+| Grafo causal | {mc_a_c2_bias:+.2f} ({mc_a_c2_mcse_bias:.2f}) | {mc_a_c2_cov:%0} ({mc_a_c2_mcse_cov:%0}) |
+| Efeitos fixos | {mc_a_c3_bias:+.2f} ({mc_a_c3_mcse_bias:.2f}) | {mc_a_c3_cov:%0} ({mc_a_c3_mcse_cov:%0}) |
+| Modelo estrutural marginal | {mc_a_c4_bias:+.2f} ({mc_a_c4_mcse_bias:.2f}) | {mc_a_c4_cov:%0} ({mc_a_c4_mcse_cov:%0}) |
+| Fórmula g | {mc_a_c5_bias:+.2f} ({mc_a_c5_mcse_bias:.2f}) | {mc_a_c5_cov:%0} ({mc_a_c5_mcse_cov:%0}) |
+| Double machine learning | {mc_a_c6_bias:+.2f} ({mc_a_c6_mcse_bias:.2f}) | {mc_a_c6_cov:%0} ({mc_a_c6_mcse_cov:%0}) |
+| Floresta causal (Wager e Athey, 2018) | {mc_a_c7_bias:+.2f} ({mc_a_c7_mcse_bias:.2f}) | {mc_a_c7_cov:%0} ({mc_a_c7_mcse_cov:%0}) |
+
+**A revisão de pré-safra.** Uma revisão completa em vez de parcial muda as horas paradas a cada 100 horas em
+{c8_truth:+.2f} na verdade. Emular o ensaio que uma frota faria (Hernán e Robins, 2016) dá {c8_value:+.2f}
+({c8_lo:+.2f} a {c8_hi:+.2f}), e em {mc_a_reps:d} frotas cobre a verdade {mc_a_c8_cov:%0} das vezes. A falta de peças
+na revenda, usada como instrumento, dá {c9_valid_value:+.2f} ({c9_valid_lo:+.2f} a {c9_valid_hi:+.2f}). A distância até
+a revenda também parece instrumento, mas ela alonga todo conserto: dá {c9_invalid_value:+.2f}, sinal trocado, dentro de
+um intervalo tão largo ({c9_invalid_lo:+.2f} a {c9_invalid_hi:+.2f}) que passaria num teste de cobertura e enganaria
+quem lesse o ponto.
+:::
+
+::: {.rh-section}
+## 3. Área, grão e horas ao mesmo tempo
+
+Uma regulagem é uma escolha entre três coisas. Alimentar mais forte colhe mais hectares por hora, perde mais grão e
+embucha mais. A verdade por máquina e safra:
+
+| Decisão | Embuchamentos a cada 100 h | Horas paradas a cada 100 h | Sacas perdidas por ha | Hectares por hora | Hectares equivalentes |
+|---|---|---|---|---|---|
+| Alimentação em 90% em vez de 70% da capacidade | {e2_thr_plugs_per_100h:+.2f} | {e2_thr_downtime_per_100h:+.2f} | {e2_thr_loss_sc_ha:+.2f} | {e2_thr_area_ha_h:+.2f} | {e2_thr_ha_equiv:+,.0f} |
+| Rotor 100 rpm acima da rotação recomendada em vez de 100 rpm abaixo | {e2_rpm_plugs_per_100h:+.2f} | {e2_rpm_downtime_per_100h:+.2f} | {e2_rpm_loss_sc_ha:+.2f} | {e2_rpm_area_ha_h:+.2f} | {e2_rpm_ha_equiv:+,.0f} |
+| Esperar a palha secar em vez de começar às 8h | {e2_dew_plugs_per_100h:+.2f} | {e2_dew_downtime_per_100h:+.2f} | {e2_dew_loss_sc_ha:+.2f} | {e2_dew_area_ha_h:+.2f} | {e2_dew_ha_equiv:+,.0f} |
+| Limpar a tela do radiador a cada 4 h em vez de a cada 10 h | {e2_blow_plugs_per_100h:+.2f} | {e2_blow_downtime_per_100h:+.2f} | {e2_blow_loss_sc_ha:+.2f} | {e2_blow_area_ha_h:+.2f} | {e2_blow_ha_equiv:+,.0f} |
+| Controle automático de alimentação ligado em vez de desligado | {e2_auto_plugs_per_100h:+.2f} | {e2_auto_downtime_per_100h:+.2f} | {e2_auto_loss_sc_ha:+.2f} | {e2_auto_area_ha_h:+.2f} | {e2_auto_ha_equiv:+,.0f} |
+| Revisão de pré-safra completa em vez de parcial | {e2_review_plugs_per_100h:+.2f} | {e2_review_downtime_per_100h:+.2f} | {e2_review_loss_sc_ha:+.2f} | {e2_review_area_ha_h:+.2f} | {e2_review_ha_equiv:+,.0f} |
+
+Um hectare equivalente é um hectare colhido, menos o grão perdido (em hectares da produtividade da lavoura) e menos as
+horas paradas (em hectares que a máquina teria colhido nelas).
+
+**Uma regra para cada dia.** A melhor regra de profundidade dois na verdade, que olha a previsão e a palha de manhã,
+chega a {oracle_ha:,.0f} hectares equivalentes por máquina e safra. Acelerar sempre chega a {const_push_ha:,.0f};
+ritmo firme sempre, {const_steady_ha:,.0f}; cautela sempre, {const_careful_ha:,.0f}. Uma regra aprendida com os dados
+da própria frota, com escores duplamente robustos (Athey e Wager, 2021), chega a {policy_ha:,.0f}: perde
+{policy_regret:,.0f} para a melhor regra e fica abaixo de acelerar todo dia. A melhor regra alivia quando a palha está
+seca de manhã e acelera quando está úmida; a regra aprendida faz o contrário.
+:::
+
+::: {.rh-section}
+## 4. O que quebra cada método
+
+As mesmas {mc_a_reps:d} frotas foram sorteadas de novo com uma coisa mudada. Viés do efeito da alimentação, com a
+cobertura entre parênteses:
+
+| Cenário | Todas as leituras | Grafo causal | Efeitos fixos | Fórmula g | Double ML |
+|---|---|---|---|---|---|
+| a, base | {mc_a_c1_bias:+.2f} ({mc_a_c1_cov:%0}) | {mc_a_c2_bias:+.2f} ({mc_a_c2_cov:%0}) | {mc_a_c3_bias:+.2f} ({mc_a_c3_cov:%0}) | {mc_a_c5_bias:+.2f} ({mc_a_c5_cov:%0}) | {mc_a_c6_bias:+.2f} ({mc_a_c6_cov:%0}) |
+| b, a habilidade também embucha o rotor direto | {mc_b_c1_bias:+.2f} ({mc_b_c1_cov:%0}) | {mc_b_c2_bias:+.2f} ({mc_b_c2_cov:%0}) | {mc_b_c3_bias:+.2f} ({mc_b_c3_cov:%0}) | {mc_b_c5_bias:+.2f} ({mc_b_c5_cov:%0}) | {mc_b_c6_bias:+.2f} ({mc_b_c6_cov:%0}) |
+| c, controle automático na maioria das máquinas | {mc_c_c1_bias:+.2f} ({mc_c_c1_cov:%0}) | {mc_c_c2_bias:+.2f} ({mc_c_c2_cov:%0}) | {mc_c_c3_bias:+.2f} ({mc_c_c3_cov:%0}) | {mc_c_c5_bias:+.2f} ({mc_c_c5_cov:%0}) | {mc_c_c6_bias:+.2f} ({mc_c_c6_cov:%0}) |
+| d, telemetria cai no terreno úmido | {mc_d_c1_bias:+.2f} ({mc_d_c1_cov:%0}) | {mc_d_c2_bias:+.2f} ({mc_d_c2_cov:%0}) | {mc_d_c3_bias:+.2f} ({mc_d_c3_cov:%0}) | {mc_d_c5_bias:+.2f} ({mc_d_c5_cov:%0}) | {mc_d_c6_bias:+.2f} ({mc_d_c6_cov:%0}) |
+| e, embuchamento por limiar, não por curva suave | {mc_e_c1_bias:+.2f} ({mc_e_c1_cov:%0}) | {mc_e_c2_bias:+.2f} ({mc_e_c2_cov:%0}) | {mc_e_c3_bias:+.2f} ({mc_e_c3_cov:%0}) | {mc_e_c5_bias:+.2f} ({mc_e_c5_cov:%0}) | {mc_e_c6_bias:+.2f} ({mc_e_c6_cov:%0}) |
+| f, frota de {mc_f_machines:d} | {mc_f_c1_bias:+.2f} ({mc_f_c1_cov:%0}) | {mc_f_c2_bias:+.2f} ({mc_f_c2_cov:%0}) | {mc_f_c3_bias:+.2f} ({mc_f_c3_cov:%0}) | {mc_f_c5_bias:+.2f} ({mc_f_c5_cov:%0}) | {mc_f_c6_bias:+.2f} ({mc_f_c6_cov:%0}) |
+
+<!-- SCENARIO NOTES: written once b, c and e close -->
+:::
+
+::: {.rh-section}
+## 5. Quanto pesa a limpeza do dado
+
+Um registro CAN real chega com buracos, sensores travados e fora de faixa, quadros duplicados e fora de ordem,
+códigos de falha apagados, fluxo de massa sem calibração, sensor de umidade derivando e plataforma trocada entre
+máquinas. Os mesmos estimadores rodaram em {etl_slice_machines:d} máquinas ao longo de {etl_slice_days:d} dias de
+quadros brutos com {etl_slice_defect_rate:%0} de cada defeito, uma vez por um pipeline cuidadoso e outra por um
+descuidado. O descuidado moveu a estimativa do grafo causal em {etl_diff_c2:+.2f} embuchamentos a cada 100 horas, a do
+modelo estrutural marginal em {etl_diff_c4:+.2f} e a da fórmula g em {etl_diff_c5:+.2f}.
+:::
+
+::: {.rh-section}
+## Limites
+
+* **A frota é sintética.** O case mede métodos contra uma verdade conhecida. Não diz nada sobre a taxa de falha de
+  nenhuma máquina, fabricante ou modelo real.
+* **A verdade vem de um gerador.** Um método que ganha aqui ganha nesta estrutura causal. O cenário e muda a forma do
+  embuchamento para mostrar o quanto a ordem dos métodos depende dela.
+* **As frotas do Monte Carlo têm {mc_a_machines:d} máquinas,** não as {n_machines:d} dos resultados de uma frota, para
+  caber num laptop. Os intervalos lá são mais largos que numa frota de {n_machines:d}.
+* **Incêndio fica fora da página.** O repositório roda como cenário próprio.
+:::
+
+::: {.rh-section}
+## O que a verdade guarda
+
+Revelado depois dos resultados. Combinações de leituras com risco excedente de embuchar nos próximos 30 minutos, na
+escala aditiva:
+
+[[planted_pairs]]
+
+Escondidos no gerador e nunca entregues a nenhum método: habilidade do operador, gestão do grupo de fazendas, desgaste
+de cada peça, umidade da palha e haste verde.
+:::
+
+::: {.rh-section}
+## Aplicado ao seu negócio
+
+Toda frota que registra suas máquinas enfrenta a mesma divisão: um painel que avisa não é uma regra que decide. O
+mesmo trabalho vale para caminhões, colhedoras de cana, pulverizadores, caminhões de mineração e equipamento alugado:
+quais leituras avisam a tempo, quais decisões mudam o risco, e quanto do que o dado parece dizer é o operador, o clima
+ou o pipeline. Começa pelo <a href="../oquant.html#packages">Diagnóstico de Dados e IA</a> e roda no seu ambiente.
+:::
+
+::: {.rh-section}
+## Código
+
+```{=html}
+<p>
+<a class="rh-btn" href="https://github.com/rhozon/combine-harvester-failures">github.com/rhozon/combine-harvester-failures</a>
+</p>
+```
+
+Com Python 3.12:
+
+```bash
+pip install -e ".[dev]"
+python -m rotor.weather                              # NASA POWER, alguns minutos
+python -m scripts.truth --world world-v1             # a verdade, cerca de {truth_hours:.0f} horas em 12 núcleos
+python -m scripts.run_prediction --world world-v1    # cerca de {pred_minutes:.0f} minutos
+python -m scripts.run_causal --world world-v1        # cerca de {causal_minutes:.0f} minutos
+python -m scripts.mc --scenario a --reps 50 --heavy-reps 20 --machines 100
+python -m scripts.export_app
+pytest -v
+```
+
+A suíte tem **{n_tests:d} testes** ({n_slow:d} lentos rodam à parte): o gerador contra a própria física, a verdade por
+intervenção, cada estimador em mundos pequenos o bastante para saber a resposta à mão, o pipeline CAN contra cada
+defeito injetado e o JavaScript da página contra o Python. O CI roda tudo a cada push.
+:::
+
+::: {.rh-section}
+## Referências
+
+- Ai, C. and Norton, E. C. (2003). Interaction terms in logit and probit models. *Economics Letters*. [doi:10.1016/S0165-1765(03)00032-6](https://doi.org/10.1016/S0165-1765(03)00032-6)
+- Andersen, P. K. and Gill, R. D. (1982). Cox's regression model for counting processes: a large sample study. *The Annals of Statistics*. [doi:10.1214/aos/1176345976](https://doi.org/10.1214/aos/1176345976)
+- Athey, S. and Wager, S. (2021). Policy learning with observational data. *Econometrica*. [doi:10.3982/ECTA15732](https://doi.org/10.3982/ECTA15732)
+- Chernozhukov, V. et al. (2018). Double/debiased machine learning for treatment and structural parameters. *The Econometrics Journal*. [doi:10.1111/ectj.12097](https://doi.org/10.1111/ectj.12097)
+- Cinelli, C. and Hazlett, C. (2020). Making sense of sensitivity: extending omitted variable bias. *Journal of the Royal Statistical Society Series B*. [doi:10.1111/rssb.12348](https://doi.org/10.1111/rssb.12348)
+- de Toro et al. (2012). Cereal harvesting: strategies and costs under variable weather conditions. *Biosystems Engineering*. [doi:10.1016/j.biosystemseng.2012.01.010](https://doi.org/10.1016/j.biosystemseng.2012.01.010)
+- Dorie, V. et al. (2019). Automated versus do-it-yourself methods for causal inference. *Statistical Science*. [doi:10.1214/18-STS667](https://doi.org/10.1214/18-STS667)
+- Fine, J. P. and Gray, R. J. (1999). A proportional hazards model for the subdistribution of a competing risk. *Journal of the American Statistical Association*. [doi:10.1080/01621459.1999.10474144](https://doi.org/10.1080/01621459.1999.10474144)
+- Geiss et al. (2025). Understanding green stem in soybeans. *Crop, Forage and Turfgrass Management*. [doi:10.1002/cft2.70065](https://doi.org/10.1002/cft2.70065)
+- Hernán, M. A. and Robins, J. M. (2016). Using big data to emulate a target trial when a randomized trial is not available. *American Journal of Epidemiology*. [doi:10.1093/aje/kwv254](https://doi.org/10.1093/aje/kwv254)
+- Hill, J. L. (2011). Bayesian nonparametric modeling for causal inference. *Journal of Computational and Graphical Statistics*. [doi:10.1198/jcgs.2010.08162](https://doi.org/10.1198/jcgs.2010.08162)
+- Jenkins, S. P. (1995). Easy estimation methods for discrete-time duration models. *Oxford Bulletin of Economics and Statistics*. [doi:10.1111/j.1468-0084.1995.tb00031.x](https://doi.org/10.1111/j.1468-0084.1995.tb00031.x)
+- Knol, M. J. and VanderWeele, T. J. (2012). Recommendations for presenting analyses of effect modification and interaction. *International Journal of Epidemiology*. [doi:10.1093/ije/dyr218](https://doi.org/10.1093/ije/dyr218)
+- Lundberg, S. M. et al. (2020). From local explanations to global understanding with explainable AI for trees. *Nature Machine Intelligence*. [doi:10.1038/s42256-019-0138-9](https://doi.org/10.1038/s42256-019-0138-9)
+- Miu, P. (2015). Combine Harvesters: Theory, Modeling, and Design. *CRC Press*. [doi:10.1201/b18852](https://doi.org/10.1201/b18852)
+- Morris, T. P., White, I. R. and Crowther, M. J. (2019). Using simulation studies to evaluate statistical methods. *Statistics in Medicine*. [doi:10.1002/sim.8086](https://doi.org/10.1002/sim.8086)
+- Murphy, S. A. (2003). Optimal dynamic treatment regimes. *Journal of the Royal Statistical Society Series B*. [doi:10.1111/1467-9868.00389](https://doi.org/10.1111/1467-9868.00389)
+- Pavlyuk et al. (2022). Researching operational reliability of key combine systems in Stavropol Territory. *IOP Conference Series: Earth and Environmental Science*. [doi:10.1088/1755-1315/996/1/012011](https://doi.org/10.1088/1755-1315/996/1/012011)
+- Prentice, R. L., Williams, B. J. and Peterson, A. V. (1981). On the regression analysis of multivariate failure time data. *Biometrika*. [doi:10.1093/biomet/68.2.373](https://doi.org/10.1093/biomet/68.2.373)
+- Robins, J. M., Hernán, M. A. and Brumback, B. (2000). Marginal structural models and causal inference in epidemiology. *Epidemiology*. [doi:10.1097/00001648-200009000-00011](https://doi.org/10.1097/00001648-200009000-00011)
+- Saxena, A. et al. (2008). Damage propagation modeling for aircraft engine run-to-failure simulation. *International Conference on Prognostics and Health Management*. [doi:10.1109/PHM.2008.4711414](https://doi.org/10.1109/PHM.2008.4711414)
+- Val-Aguasca et al. (2019). Fire risks associated with combine harvesters. *Agronomy*. [doi:10.3390/agronomy9120877](https://doi.org/10.3390/agronomy9120877)
+- VanderWeele, T. J. and Ding, P. (2017). Sensitivity analysis in observational research: introducing the E-value. *Annals of Internal Medicine*. [doi:10.7326/M16-2607](https://doi.org/10.7326/M16-2607)
+- Wager, S. and Athey, S. (2018). Estimation and inference of heterogeneous treatment effects using random forests. *Journal of the American Statistical Association*. [doi:10.1080/01621459.2017.1319839](https://doi.org/10.1080/01621459.2017.1319839)
+- Wang, Y., Liu, H., Krogmeier, J., Reibman, A. and Buckmaster, D. (2020). ISOBlue HD: an open-source platform for collecting context-rich agricultural machinery datasets. *Sensors*. [doi:10.3390/s20205768](https://doi.org/10.3390/s20205768)
+- Westreich, D. and Greenland, S. (2013). The Table 2 fallacy. *American Journal of Epidemiology*. [doi:10.1093/aje/kws412](https://doi.org/10.1093/aje/kws412)
+
+Normas da camada bruta: SAE J1939 e ISO 11783. Clima: NASA POWER. Calendários de colheita: CONAB.
+:::

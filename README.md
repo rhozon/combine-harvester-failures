@@ -233,7 +233,7 @@ Python 3.12. Timings are from one 12-core laptop; the truth ran with 3 workers.
 pip install -e ".[dev]"
 python -m rotor.weather                                # NASA POWER download, a few minutes
 python -m scripts.truth --world world-v1               # E1 to E4 for every scenario, about 11 hours
-python -m scripts.run_prediction --world world-v1      # P1 to P4, about 9 minutes
+python -m scripts.run_prediction --world world-v1      # P1 to P4, about 10 minutes
 python -m scripts.run_causal --world world-v1          # C1 to C9, sensitivity, policy, ETL, about 61 minutes
 python -m scripts.mc --scenario a --reps 50 --heavy-reps 20 --machines 100   # one scenario, a few hours
 python -m scripts.export_app                           # app/data.json and the CSV sample

@@ -970,13 +970,13 @@
   "rule": "truth: RERI on the next 30 minutes beyond the Bonferroni t band and at least 0.1 in size, with its sign; methods: Bonferroni z, same size floor where on the RERI scale"
  },
  "seconds": {
-  "simulate": 43.9,
-  "features": 8.4,
-  "p1": 288.5,
-  "pairs": 93.8,
-  "p3": 69.1,
-  "p4": 9.1,
-  "p2": 32.3
+  "simulate": 84.1,
+  "features": 9.3,
+  "p1": 297.8,
+  "pairs": 86.6,
+  "p3": 67.0,
+  "p4": 8.4,
+  "p2": 29.3
  },
  "files": {
   "rotor/__init__.py": "7d4680a27fc8e96674bea46da21263d0a96c4d304a328d031f390ede2ae4a144",
@@ -986,7 +986,7 @@
   "rotor/metrics.py": "a0044b572acbddf63c9d690e01068cfca5ea0b41b2871d85380c82fe1a006681",
   "rotor/operator.py": "bcff88f9312dca2449a3a64a7c4ac58869e7f171a3379660f6e695300afb9c63",
   "rotor/policies.py": "189164cea573ab4e5c7a1928c4d6fc5f4e591bc678a06f49741d3f42f32d6a3b",
-  "rotor/predict.py": "dc7f9f1b7b680e102d6f90c42f0fc280d6bbba8758905bc07e8237d569aaf5d6",
+  "rotor/predict.py": "38e75684fa7db87abc5c316ed02c3d3e2c4d69f73896c0328fc5d27e59d0610f",
   "rotor/rng.py": "af0b08dd31d58dbc173b4bed7e855c461f7ea59fddb18f5a8b4fcf10a75524df",
   "rotor/rules.py": "f8931f4724e88a668960e1f0e203ee29ee49ea30c9416c5abca205512ceec60b",
   "rotor/sensors.py": "f1fe4ab36881c82dc77308bea4209e6e45763b72583449bbb4989450379e851e",

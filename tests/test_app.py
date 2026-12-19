@@ -18,7 +18,7 @@ needs_node = pytest.mark.skipif(NODE is None, reason="node not installed")
 
 
 def _node(script: str) -> str:
-    out = subprocess.run([NODE, "-"], input=script, capture_output=True, text=True, timeout=120)
+    out = subprocess.run([NODE, "-"], input=script, capture_output=True, text=True, encoding="utf-8", timeout=120)
     assert out.returncode == 0, out.stderr
     return out.stdout
 
@@ -181,6 +181,7 @@ const cfgs = [];
 function Chart(c, cfg) { cfgs.push(cfg); this.data = cfg.data; this.options = cfg.options; }
 Chart.prototype.update = function () {}; Chart.prototype.destroy = function () {};
 const data = JSON.parse(fs.readFileSync(APP + '/data.json', 'utf8'));
+MUTATE(data);
 const ctx = { console, URL, setTimeout, Promise, Number, Math, JSON, Array, Object, String, isFinite,
   location: { search: '', href: 'http://localhost/page.html' },
   document: { documentElement: { lang: LANG }, getElementById: () => root, createElement: fake },
@@ -189,17 +190,58 @@ ctx.window = ctx; ctx.window.Chart = Chart; ctx.globalThis = ctx;
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(APP + '/core.js', 'utf8'), ctx);
 vm.runInContext(fs.readFileSync(APP + '/sim.js', 'utf8'), ctx);
+function texts(n, acc) {
+  ['innerHTML', 'textContent'].forEach(k => { const v = n[k]; if (typeof v === 'string' && v) acc.push(v); });
+  (n.children || []).forEach(c => texts(c, acc)); return acc;
+}
 setTimeout(() => {
   root.children[0].children.forEach(b => b.onclick());
-  console.log(JSON.stringify(cfgs.map(c => (c.options || {}).locale || null)));
+  console.log(JSON.stringify({ locs: cfgs.map(c => (c.options || {}).locale || null), text: texts(root, []).join('\n') }));
 }, 50);
 """
+
+
+def _run_app(lang: str, mutate: str = "() => {}") -> dict:
+    script = (f"const APP={json.dumps(str(ROOT / 'app'))};const LANG={json.dumps(lang)};const MUTATE={mutate};"
+              + _SIM_HARNESS)
+    return json.loads(_node(script))
+
+
+OUTSIDE = {"en": "outside the simulated range", "pt-BR": "fora da faixa simulada"}
 
 
 @needs_node
 @pytest.mark.parametrize("lang,loc", [("en", "en-US"), ("pt-BR", "pt-BR")])
 def test_charts_format_numbers_in_page_language(lang, loc):
-    script = f"const APP={json.dumps(str(ROOT / 'app'))};const LANG={json.dumps(lang)};" + _SIM_HARNESS
-    locs = json.loads(_node(script))
+    locs = _run_app(lang)["locs"]
     assert locs, "no chart was built"
     assert set(locs) == {loc}
+
+
+@needs_node
+@pytest.mark.parametrize("lang", ["en", "pt-BR"])
+def test_cab_shows_numbers_and_no_range_warning_on_the_shipped_data(lang):
+    text = _run_app(lang)["text"]
+    assert OUTSIDE[lang] not in text
+    assert "NaN" not in text and "undefined" not in text
+
+
+@needs_node
+@pytest.mark.parametrize("lang", ["en", "pt-BR"])
+def test_cab_warns_when_the_typical_straw_of_the_hour_leaves_the_grid(lang):
+    # Review Focus 5: the hour suggests a straw moisture above the slider's top; the slider stops at the edge
+    # and the page says so instead of showing the edge as if it were the hour's value.
+    mutate = "(d) => { d.cab.crops.soy.straw_by_hour[d.cab.hours.indexOf(10)] = d.cab.grid.straw[1] + 5; }"
+    text = _run_app(lang, mutate)["text"]
+    assert OUTSIDE[lang] in text
+    assert "NaN" not in text
+
+
+@needs_node
+@pytest.mark.parametrize("lang", ["en", "pt-BR"])
+def test_cab_cards_say_outside_range_instead_of_a_non_finite_number(lang):
+    text = _run_app(lang, "(d) => { d.cab.crops.soy.yield_sc_ha = NaN; }")["text"]
+    assert OUTSIDE[lang] in text
+    assert "NaN" not in text
+    na = "n/d" if lang.startswith("pt") else "n/a"  # tables on other tabs use it for results not run
+    assert text.count(na) == _run_app(lang)["text"].count(na)

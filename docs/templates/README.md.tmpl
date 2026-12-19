@@ -21,11 +21,11 @@ them how hard to feed. This repository measures both questions against the same 
 
 ## The world
 
-- {n_machines:,d} combines over {n_seasons:d} soybean and corn seasons in four municipalities: Sorriso (MT),
+- {n_machines:,d} combines over {n_seasons:w} soybean and corn seasons in four municipalities: Sorriso (MT),
   Rio Verde (GO), Cascavel (PR) and Cruz Alta (RS), in 10-minute windows of operation.
 - **Real:** daily weather at each municipal seat (NASA POWER) and the harvest windows of each crop and
   state (CONAB); see `public/SOURCES.md`.
-- **Synthetic:** machines (axial and tangential rotors, {n_power_classes:d} power classes), operators, farm groups,
+- **Synthetic:** machines (axial and tangential rotors, {n_power_classes:w} power classes), operators, farm groups,
   fields, crop state (straw moisture, green stem, yield), sensors, wear, the six failure modes and
   plugging. Every parameter and its anchor is in `ASSUMPTIONS.md`.
 - **The traps** a real fleet has and a naive analysis misses: the rain forecast makes operators
@@ -54,7 +54,7 @@ on its code, configuration and weather were fixed by hash at the tag `world-v1`,
 
 ## Signal: what warns of a plug
 
-Prediction methods were trained on {p_train_machines:d} machines over {p_train_seasons:d} seasons and scored on
+Prediction methods were trained on {p_train_machines:d} machines over {p_train_seasons:w} seasons and scored on
 {p_test_machines:d} other machines in the last season ({test_plugs:,d} plugs in {test_windows:,d} windows).
 
 | Method | AUC, plug in the next 30 minutes | Calibration slope |
@@ -134,6 +134,12 @@ away.
 | e, plugging by threshold, not a smooth curve | {mc_e_c1_bias:+.2f} ({mc_e_c1_cov:%0}) | {mc_e_c2_bias:+.2f} ({mc_e_c2_cov:%0}) | {mc_e_c3_bias:+.2f} ({mc_e_c3_cov:%0}) | {mc_e_c5_bias:+.2f} ({mc_e_c5_cov:%0}) | {mc_e_c6_bias:+.2f} ({mc_e_c6_cov:%0}) |
 | f, {mc_f_machines:d} machines | {mc_f_c1_bias:+.2f} ({mc_f_c1_cov:%0}) | {mc_f_c2_bias:+.2f} ({mc_f_c2_cov:%0}) | {mc_f_c3_bias:+.2f} ({mc_f_c3_cov:%0}) | {mc_f_c5_bias:+.2f} ({mc_f_c5_cov:%0}) | {mc_f_c6_bias:+.2f} ({mc_f_c6_cov:%0}) |
 
+One fleet against many: the single fleet's C2 has a bias of {c2_bias:+.2f}; over the {mc_a_reps:d} base-case fleets
+of {mc_a_machines:d} machines its bias averages {mc_a_c2_bias:+.2f} ({mc_a_c2_mcse_bias:.2f}), with a spread of
+{mc_a_c2_sd:.2f} for one fleet. Scenario f ({mc_f_machines:d} machines) averages {mc_f_c2_bias:+.2f}, so the Monte Carlo
+does not show the bias growing with the fleet; the gap is one draw or a change between {mc_a_machines:d} and
+{n_machines:d} machines that the study did not run.
+
 **A full pre-season review against a partial one** (truth {c8_truth:+.2f} hours stopped per 100 hours):
 the target-trial emulation C8 gives {c8_value:+.2f} ({c8_lo:+.2f} to {c8_hi:+.2f}); a shortage of technicians at the
 dealer as an instrument (C9) gives {c9_valid_value:+.2f} ({c9_valid_lo:+.2f} to {c9_valid_hi:+.2f}); the distance to the dealer,
@@ -188,6 +194,11 @@ standard error {etl_careless_c2_se:.2f}, so within the noise of one slice); C4: 
   dealer group; the C9 intervals are narrower than they should be.
 - The data-quality slice has no recorded feed target: both pipelines rebuild it from speed, header width and
   yield.
+- Three shortcuts in the generator stay; removing any changes code the hashes cover and means rerunning the truth
+  and the Monte Carlo. The decision rules read the straw moisture expected at 10 h; the learned rule is trained on
+  area minus hours stopped, without grain loss, which the log does not record (its value in the truth includes the
+  loss). Failures inside a telemetry gap fall outside every window, so C8 and C9 do not count them.
+  `World.observed()` keeps each repair's exact downtime, as a complete service record would.
 
 ## What the truth holds
 

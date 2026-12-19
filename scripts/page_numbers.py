@@ -1,7 +1,8 @@
 """Fill the README and the case page from results/: a template holds {name:format} placeholders and every
 number is read from the result files, so none is typed by hand.
 
-Formats are Python's, plus {name:%d} for a percentage with d decimals. Portuguese swaps the separators.
+Formats are Python's, plus {name:%d} for a percentage with d decimals and {name:w} for a count up to ten in words
+({name:wf} for the feminine form in Portuguese). Portuguese swaps the separators.
 """
 from __future__ import annotations
 
@@ -19,7 +20,16 @@ _FIELD = re.compile(r"\{([a-z][a-z0-9_]*)(?::([^{}\s]*))?\}")
 _OPEN, _CLOSE = "\x00", "\x01"
 
 
+_WORDS = {"en": "zero one two three four five six seven eight nine ten".split(),
+          "pt": "zero um dois três quatro cinco seis sete oito nove dez".split()}
+_WORDS["ptf"] = ["zero", "uma", "duas"] + _WORDS["pt"][3:]
+
+
 def _fmt(v, spec: str, lang: str) -> str:
+    if spec in ("w", "wf"):
+        k = int(round(v))
+        words = _WORDS["ptf" if lang == "pt" and spec == "wf" else lang]
+        return words[k] if 0 <= k <= 10 and k == v else str(v)
     if spec.startswith("%"):
         s = f"{100 * v:.{int(spec[1:] or 0)}f}%"
     else:
@@ -47,7 +57,7 @@ SHORT = {"throughput_0.9_vs_0.7": "thr", "auto_on_vs_off": "auto", "blow_4h_vs_1
          "review_full_vs_partial": "review", "rotor_rpm_high_vs_low": "rpm", "wait_dew_vs_start_8h": "dew"}
 RECOVERY = {"P1_reri": "reri", "P1_product_coefficient": "product", "P1_ai_norton_lagged": "ainorton",
             "P3_shap_top10_unsigned": "shap", "P3_shap_top10_candidates": "shapc"}
-MC_FIELDS = {"truth": "truth", "bias": "bias", "mcse_bias": "mcse_bias", "coverage": "cov",
+MC_FIELDS = {"truth": "truth", "mean": "mean", "emp_se": "sd", "bias": "bias", "mcse_bias": "mcse_bias", "coverage": "cov",
              "mcse_coverage": "mcse_cov", "rmse": "rmse", "width": "width", "n": "n"}
 
 

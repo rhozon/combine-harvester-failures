@@ -35,9 +35,52 @@ def test_feedback_cuts_next_window(big):
     assert next_window_throughput_change_after_high_pressure(big.windows) < 0
 
 
-def test_rain_all_day_gives_zero_exposure():          # Review Focus 1
-    w = simulate(cfg_with_rain_day(), 7, n_machines=5, seasons=SEASON).windows
+@pytest.fixture(scope="module")
+def rained():
+    cfg = cfg_with_rain_day()
+    return cfg, simulate(cfg, 7, n_machines=5, seasons=SEASON)
+
+
+def test_rain_all_day_gives_zero_exposure(rained):          # Review Focus 1
+    w = rained[1].windows
     assert w[w.date == RAIN_DAY].empty and w.notna().all().all()
+
+
+def test_rained_out_day_leaves_no_day_rows_events_or_nan(rained):    # Review Focus 1, deeper
+    w = rained[1]
+    assert w.days[w.days.date == RAIN_DAY].empty
+    assert w.events[w.events.ts.dt.normalize() == RAIN_DAY].empty
+    assert w.days.select_dtypes("number").notna().all().all()
+
+
+def test_a_day_of_rain_alone_gives_zero_rates_not_nan(rained):
+    import dataclasses
+    import math
+
+    from rotor.estimands import outcomes
+    cfg, w = rained
+    day = dataclasses.replace(w, windows=w.windows[w.windows.date == RAIN_DAY], days=w.days[w.days.date == RAIN_DAY],
+                              events=w.events[w.events.ts.dt.normalize() == RAIN_DAY])
+    o = outcomes(day, cfg)
+    for k in ("plugs_per_100h", "downtime_per_100h", "loss_sc_ha", "area_ha_h", "ha_equiv"):
+        assert o[k] == 0.0, k
+    assert all(math.isfinite(v) for k, v in o.items() if k.startswith("p_fail_season_"))
+    assert math.isnan(o["rmst_first_failure"])         # no operating hours: a restricted mean is undefined, not zero
+
+
+def test_machine_seasons_skip_zero_exposure(rained):
+    import dataclasses
+
+    import numpy as np
+
+    from scripts.run_causal import _machine_seasons
+    _, w = rained
+    obs = w.observed()
+    full = _machine_seasons(obs)
+    assert (full.hours > 0).all() and np.isfinite(full.downtime_per_100h).all()
+    none = dataclasses.replace(obs, windows=obs.windows[obs.windows.date == RAIN_DAY],
+                               events=obs.events[obs.events.ts.dt.normalize() == RAIN_DAY])
+    assert _machine_seasons(none).empty
 
 
 def test_dry_rain_day_has_exposure_without_override(cfg):

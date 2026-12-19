@@ -59,8 +59,8 @@ O mundo deste case tem as armadilhas de uma frota real.
 * **O dado não falta ao acaso.** A telemetria cai mais nas lavouras longe da cidade (e, num dos cenários abaixo, com
   a palha úmida, onde o embuchamento acontece); máquina com problema vai para a revenda e some do registro.
 
-A frota: {n_machines:,d} colheitadeiras de rotor axial e de cilindro tangencial, em {n_power_classes:d} classes de potência,
-ao longo de {n_seasons:d} safras de soja e milho em Sorriso (MT), Rio Verde (GO), Cascavel (PR) e Cruz Alta (RS), em
+A frota: {n_machines:,d} colheitadeiras de rotor axial e de cilindro tangencial, em {n_power_classes:wf} classes de potência,
+ao longo de {n_seasons:wf} safras de soja e milho em Sorriso (MT), Rio Verde (GO), Cascavel (PR) e Cruz Alta (RS), em
 janelas de 10 minutos. A física se apoia na literatura: a capacidade do rotor segundo Miu (2015), a parada por chuva
 segundo de Toro et al. (2012), a haste verde da soja segundo Geiss et al. (2025) e a divisão das falhas por sistema
 segundo Pavlyuk et al. (2022). O ASSUMPTIONS.md do repositório lista cada valor e sua fonte.
@@ -100,7 +100,7 @@ grão e horas, e como cada método se saiu em cada cenário.
 ## 1. Quais leituras avisam
 
 **Método.** Dois modelos da chance de embuchar em cada janela de 10 minutos, treinados em {p_train_machines:d}
-máquinas ao longo de {p_train_seasons:d} safras e testados em {p_test_machines:d} outras máquinas na última safra
+máquinas ao longo de {p_train_seasons:wf} safras e testados em {p_test_machines:d} outras máquinas na última safra
 ({test_plugs:,d} embuchamentos): um modelo de risco em tempo discreto com fragilidade por máquina (Jenkins, 1995) e
 gradient boosting nas mesmas janelas.
 
@@ -248,6 +248,12 @@ diferente, e nenhuma coluna acerta em todas as linhas.
   o ajuste pelo grafo causal, atrás dos dois no cenário base, chega mais perto, com {mc_e_c2_bias:+.2f}.
 - **f.** Com {mc_f_machines:d} máquinas, efeitos fixos e double ML ainda se seguram. O instrumento, a falta de técnicos na
   revenda, só dá estimativa em {mc_f_c9_valid_n:d} de {mc_f_reps:d} frotas.
+- **Uma frota contra muitas.** Na frota única de {n_machines:d} máquinas, o viés do ajuste pelo grafo causal é de
+  {c2_bias:+.2f}; nas frotas do cenário base, de {mc_a_machines:d} máquinas, o viés médio é {mc_a_c2_bias:+.2f} (erro de
+  Monte Carlo {mc_a_c2_mcse_bias:.2f}), e a estimativa de uma frota dessas varia {mc_a_c2_sd:.2f} em torno disso. O
+  cenário f, com {mc_f_machines:d} máquinas, dá em média {mc_f_c2_bias:+.2f}, perto do cenário base, então o Monte Carlo
+  não mostra o viés crescendo com a frota: a diferença é sorte de um sorteio ou uma mudança entre {mc_a_machines:d} e
+  {n_machines:d} máquinas que o estudo não rodou.
 :::
 
 ::: {.rh-section}
@@ -288,6 +294,13 @@ descuidado), então não diz nada aqui.
   regras fixas de alarme e um ensaio-alvo para a revisão de pré-safra (Hernán e Robins, 2016).
 * **Os intervalos do instrumento são agrupados por máquina,** enquanto o instrumento varia por grupo de revenda,
   então ficam mais estreitos do que deveriam.
+* **Três atalhos do gerador ficam como estão.** Tirar qualquer um deles muda código coberto pelos hashes e obriga a
+  refazer a verdade e o Monte Carlo, então a página os declara. As regras da seção 3 leem a umidade da palha esperada
+  às 10 h, não a palha de cada hora, e a regra aprendida é treinada com a área menos as horas paradas, sem a perda de
+  grão, que o registro não traz (o valor que a página mostra para ela vem da verdade e inclui a perda). As falhas
+  dentro de um buraco de telemetria ficam fora de toda janela, então o instrumento não as conta. O registro observado
+  traz a duração exata de cada conserto, como um registro de oficina completo traria; registros reais costumam vir
+  arredondados ou incompletos.
 :::
 
 ::: {.rh-section}

@@ -46,12 +46,31 @@ def _rows(method, estimand, est):
             "lo": float(est.ci[0]), "hi": float(est.ci[1]), "se": float(est.se)}
 
 
+def timed_fit(name: str, fn, rows: list, secs: dict, warns: dict) -> None:
+    """Run one method's fit, time it and keep its warnings: each distinct one once, with a count when repeated.
+    A failed fit is a result, kept as a NaN row with the error. The process's warning filters are left as found."""
+    import time
+    import warnings
+    from collections import Counter
+
+    t0 = time.time()
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        try:
+            out = fn()
+        except Exception as e:
+            out = [{"method": name, "estimand": "error", "value": float("nan"), "lo": float("nan"),
+                    "hi": float("nan"), "se": float("nan"), "error": repr(e)[:300]}]
+    secs[name] = round(time.time() - t0, 1)
+    seen = Counter(f"{w.category.__name__}: {str(w.message)[:200]}" for w in caught)
+    if seen:
+        warns[name] = [m if k == 1 else f"{m} (x{k})" for m, k in seen.items()]
+    rows.extend(out)
+
+
 def one_rep(scenario: str, rep: int, machines: int, heavy: bool, boot: int, forest_rows: int,
             methods: tuple[str, ...] | None = None) -> list[dict]:
     """Every method's estimates on one observed fleet. Fast methods run on every rep, heavy ones when asked."""
-    import time
-    import warnings
-
     import numpy as np
 
     from rotor.causal import (C1_CONTROLS, C2_ADJUST, causal_forest, dag_adjusted, dml, fixed_effects, g_contrast,
@@ -65,18 +84,10 @@ def one_rep(scenario: str, rep: int, machines: int, heavy: bool, boot: int, fore
     obs = simulate(cfg, seed, None, machines, None).observed()
     panel = window_panel(obs.windows)
     ms = _machine_seasons(obs)
-    rows, secs = [], {}
-    warnings.simplefilter("ignore")
+    rows, secs, warns = [], {}, {}
 
     def timed(name, fn):
-        t0 = time.time()
-        try:
-            out = fn()
-        except Exception as e:                                   # a failed fit is a result, kept as NaN
-            out = [{"method": name, "estimand": "error", "value": float("nan"), "lo": float("nan"),
-                    "hi": float("nan"), "se": float("nan"), "error": repr(e)[:300]}]
-        secs[name] = round(time.time() - t0, 1)
-        rows.extend(out)
+        timed_fit(name, fn, rows, secs, warns)
 
     th = "throughput"
     if "C1" in want:
@@ -127,7 +138,8 @@ def one_rep(scenario: str, rep: int, machines: int, heavy: bool, boot: int, fore
     for r in rows:
         r["seconds"] = secs.get(r["method"].split("_")[0], None)
     rows.append({"method": "_meta", "estimand": "seconds", "value": float("nan"), "lo": float("nan"),
-                 "hi": float("nan"), "se": float("nan"), "seconds_by_method": secs, "windows": int(len(panel))})
+                 "hi": float("nan"), "se": float("nan"), "seconds_by_method": secs, "warnings_by_method": warns,
+                 "windows": int(len(panel))})
     return rows
 
 

@@ -13,6 +13,14 @@ def test_fill_formats_numbers_per_language():
     assert fill("{bias:+.1f}", nums, "pt") == "-0,2"
 
 
+def test_fill_spells_small_counts_in_words():
+    assert fill("{n:w} power classes", {"n": 4}, "en") == "four power classes"
+    assert fill("{n:wf} classes", {"n": 4}, "pt") == "quatro classes"
+    assert fill("{n:wf} classes, {n:w} grupos", {"n": 2}, "pt") == "duas classes, dois grupos"
+    assert fill("{n:w}", {"n": 1.0}, "en") == "one"
+    assert fill("{n:w} classes", {"n": 13}, "en") == "13 classes"      # past ten, digits
+
+
 def test_fill_refuses_a_number_that_is_not_in_the_results():
     with pytest.raises(KeyError, match="missing"):
         fill("{missing:.2f}", {"bias": 1.0}, "en")
@@ -106,6 +114,16 @@ def test_numbers_reads_monte_carlo_rows_and_skips_missing_values(tree):
     assert n["mc_a_c2_bias"] == -0.285 and n["mc_a_c2_cov"] == 0.32 and n["mc_a_c2_mcse_cov"] == 0.066
     assert n["mc_a_c4_untruncated_bias"] == -0.48 and "mc_a_c4_untruncated_cov" not in n
     assert n["mc_a_c7_cell_soy1_axial1_bias"] == 0.22
+
+
+def test_numbers_reads_monte_carlo_mean_and_spread(tree):
+    _put(tree, "results/mc/world-v1_a_m100.json", {
+        "machines": 100, "reps": 50, "heavy_reps": 20, "errors": [],
+        "performance": [{"method": "C2", "estimand": "throughput", "truth": 2.03, "mean": 1.746, "bias": -0.285,
+                         "emp_se": 0.129, "mcse_bias": 0.026, "coverage": 0.32, "mcse_coverage": 0.066,
+                         "rmse": 0.313, "width": 0.45, "n": 50}]})
+    n = numbers(tree)
+    assert n["mc_a_c2_mean"] == 1.746 and n["mc_a_c2_sd"] == 0.129
 
 
 def test_numbers_reads_the_careful_and_careless_etl_runs(tree):

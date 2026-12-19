@@ -59,3 +59,48 @@ def test_result_name_always_carries_world_scenario_and_fleet():
     assert result_name("world-v1", "f", 40) == "world-v1_f_m40.json"
     assert result_name("world-v1", "a", 400) == "world-v1_a_m400.json"
     assert result_name("world-v1", "a", 100) == "world-v1_a_m100.json"
+
+
+def test_timed_fit_keeps_warnings_and_leaves_the_filters_alone():
+    import warnings
+
+    from scripts.mc import timed_fit
+    rows, secs, warns = [], {}, {}
+
+    def fit():
+        warnings.warn("perfect separation in the first stage", RuntimeWarning)
+        warnings.warn("perfect separation in the first stage", RuntimeWarning)
+        return [{"method": "C9", "estimand": "review", "value": 1.0}]
+
+    before = list(warnings.filters)
+    timed_fit("C9", fit, rows, secs, warns)
+    assert warnings.filters == before
+    assert warns["C9"] == ["RuntimeWarning: perfect separation in the first stage (x2)"]
+    assert rows == [{"method": "C9", "estimand": "review", "value": 1.0}]
+    assert "C9" in secs
+
+
+def test_timed_fit_turns_a_failed_fit_into_a_nan_row_with_its_warnings():
+    import math
+    import warnings
+
+    from scripts.mc import timed_fit
+    rows, secs, warns = [], {}, {}
+
+    def fit():
+        warnings.warn("weights exploded", UserWarning)
+        raise ValueError("singular matrix")
+
+    timed_fit("C4", fit, rows, secs, warns)
+    assert rows[0]["estimand"] == "error" and math.isnan(rows[0]["value"]) and "singular" in rows[0]["error"]
+    assert warns["C4"] == ["UserWarning: weights exploded"]
+
+
+@pytest.mark.slow
+def test_one_rep_reports_warnings_by_method_in_its_meta_row():
+    from scripts.mc import one_rep
+    rows = one_rep("a", 0, 3, False, 0, 0, methods=("C1",))
+    meta = rows[-1]
+    assert meta["method"] == "_meta"
+    assert set(meta["warnings_by_method"]) <= {"C1"}
+    assert all(isinstance(w, str) for ws in meta["warnings_by_method"].values() for w in ws)

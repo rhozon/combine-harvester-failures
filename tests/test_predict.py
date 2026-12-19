@@ -89,6 +89,40 @@ def test_rare_subsystem_finite():
     assert math.isfinite(eff.mean) and math.isfinite(eff.se)
 
 
+def _rare(k: int, seed: int = 2, n: int = 8_000) -> pd.DataFrame:
+    """A subsystem with k events, all where x is high and z is on (knife in corn, fire)."""
+    rng = np.random.default_rng(seed)
+    x, z = rng.normal(size=n), rng.integers(0, 2, n)
+    y = np.zeros(n, np.int8)
+    y[np.flatnonzero((x > 2.0) & (z == 1))[:k]] = 1
+    return pd.DataFrame({"machine_id": rng.integers(0, 40, n), "x_hi": (x > 2.0).astype(np.int8), "z": z, "y": y})
+
+
+@pytest.mark.parametrize("link", ["logit", "cloglog"])
+@pytest.mark.parametrize("frailty", [False, True])
+def test_rare_subsystem_gives_finite_interactions_on_both_links(link, frailty):     # Review Focus 2, deeper
+    df = _rare(2)
+    with pytest.warns(SeparationWarning, match=r"\(2 events\)"):
+        fit = discrete_hazard(df, "y", ["x_hi", "z"], [("x_hi", "z")], link=link, frailty=frailty)
+    assert fit.penalized and fit.n_events == 2
+    assert np.isfinite(fit.params.to_numpy()).all() and np.isfinite(fit.predict(df)).all()
+    r = reri(fit, df, ("x_hi", "z"))
+    assert r.note == "penalized"
+    assert all(math.isfinite(v) for v in (r.value, r.se, *r.ci))
+    eff = ai_norton(fit, df, ("x_hi", "z"))
+    assert math.isfinite(eff.mean) and math.isfinite(eff.se)
+
+
+def test_subsystem_without_events_gives_no_estimate_instead_of_crashing():
+    df = _rare(0)
+    with pytest.warns(SeparationWarning, match=r"\(0 events\)"):
+        fit = discrete_hazard(df, "y", ["x_hi", "z"], [("x_hi", "z")], link="logit", frailty=True)
+    assert np.isfinite(fit.predict(df)).all()
+    r = reri(fit, df, ("x_hi", "z"))
+    assert r.note == "no events"
+    assert math.isnan(r.value) and math.isnan(r.se)
+
+
 @pytest.fixture(scope="module")
 def small_world():
     cfg = load_config("configs/world.yaml", "a")

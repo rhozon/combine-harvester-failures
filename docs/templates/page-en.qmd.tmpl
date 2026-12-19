@@ -57,8 +57,8 @@ The world this case builds has the traps a real fleet has.
 * **The data are not missing at random.** Telemetry drops more often in fields far from town (and, in one scenario
   below, on wet straw, where plugs happen); troubled machines leave for the dealer and vanish from the log.
 
-The fleet: {n_machines:,d} combines with axial and tangential rotors in {n_power_classes:d} power classes, over
-{n_seasons:d} soybean and corn seasons in Sorriso (MT), Rio Verde (GO), Cascavel (PR) and Cruz Alta (RS), in 10-minute
+The fleet: {n_machines:,d} combines with axial and tangential rotors in {n_power_classes:w} power classes, over
+{n_seasons:w} soybean and corn seasons in Sorriso (MT), Rio Verde (GO), Cascavel (PR) and Cruz Alta (RS), in 10-minute
 windows. The physics is anchored in the literature: the rotor's capacity after Miu (2015), the daily rain stop after
 de Toro et al. (2012), green stem in soybeans after Geiss et al. (2025) and the share of failures by system after
 Pavlyuk et al. (2022). ASSUMPTIONS.md in the repository lists every value and its source.
@@ -98,7 +98,7 @@ to area, grain and hours, and how each method fared in each scenario.
 ## 1. Which readings warn
 
 **Method.** Two models of the chance of a plug in each 10-minute window, trained on {p_train_machines:d}
-machines over {p_train_seasons:d} seasons and scored on {p_test_machines:d} other machines in the last season
+machines over {p_train_seasons:w} seasons and scored on {p_test_machines:d} other machines in the last season
 ({test_plugs:,d} plugs): a discrete-time hazard with a frailty for each machine (Jenkins, 1995) and gradient boosting
 on the same windows.
 
@@ -243,6 +243,12 @@ different method, and no column is right in every row.
   adjustment, behind both in the base case, comes closest at {mc_e_c2_bias:+.2f}.
 - **f.** With {mc_f_machines:d} machines, fixed effects and double ML still hold. The instrument, the dealer's shortage of
   technicians, gives an estimate in only {mc_f_c9_valid_n:d} of {mc_f_reps:d} fleets.
+- **One fleet against many.** In the single fleet of {n_machines:d} machines the causal graph adjustment has a bias
+  of {c2_bias:+.2f}; over the base-case fleets of {mc_a_machines:d} machines its bias averages {mc_a_c2_bias:+.2f}
+  (Monte Carlo error {mc_a_c2_mcse_bias:.2f}), and one such fleet's estimate spreads by {mc_a_c2_sd:.2f} around that.
+  Scenario f, with {mc_f_machines:d} machines, averages {mc_f_c2_bias:+.2f}, close to the base case, so the Monte Carlo
+  does not show the bias growing with the fleet: the gap is either the luck of one draw or a change between
+  {mc_a_machines:d} and {n_machines:d} machines that the study did not run.
 :::
 
 ::: {.rh-section}
@@ -283,6 +289,13 @@ structural model barely moved ({etl_diff_c4:+.2f}), but on this small slice it s
   trial for the pre-season review (Hernán and Robins, 2016).
 * **The instrument's intervals are clustered by machine,** while the instrument varies by dealer group, so they
   are narrower than they should be.
+* **Three shortcuts in the generator stay as they are.** Removing any of them changes code the hashes cover and means
+  rerunning the truth and the Monte Carlo, so the page states them instead. The rules in section 3 read the straw
+  moisture expected at 10 h, not the straw each hour brings, and the learned rule is trained on area minus hours
+  stopped, without grain loss, which the log does not record (the value the page shows for it comes from the truth
+  and includes the loss). Failures inside a telemetry gap fall outside every window, so the instrument does not count
+  them. The observed log keeps the exact downtime of each repair, as a complete service record would; real records
+  often come rounded or incomplete.
 :::
 
 ::: {.rh-section}

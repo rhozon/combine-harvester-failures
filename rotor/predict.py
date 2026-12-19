@@ -415,7 +415,11 @@ def _std_prob_fn(fit: HazardFit, df: pd.DataFrame, pair, levels):
 
 def reri(fit: HazardFit, df: pd.DataFrame, pair: tuple[str, str], levels: dict | None = None) -> Est:
     """Relative excess risk due to interaction from standardized model probabilities: each pair of levels is
-    set for every row and the predicted probabilities averaged; RERI = (p11 - p10 - p01 + p00) / p00."""
+    set for every row and the predicted probabilities averaged; RERI = (p11 - p10 - p01 + p00) / p00.
+    With no events p00 is zero and RERI is undefined: no estimate, noted, instead of a division by zero."""
+    if fit.n_events == 0:
+        nan = float("nan")
+        return Est(nan, nan, (nan, nan), note="no events")
     levels = levels or {}
     beta = fit.params.to_numpy()
 

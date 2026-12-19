@@ -36,6 +36,8 @@
     h5: ['Método', 'ETL cuidadoso', 'ETL descuidado', 'Diferença'],
     say5: 'O mesmo trecho de frota passou pelo ETL duas vezes: com as checagens (duplicatas, relógio, unidades, lacunas) e sem elas. A diferença é o quanto o dado mal tratado move cada estimativa do efeito de ir de 70% para 90% da capacidade, em embuchamentos por 100 horas.',
     qNone: 'A comparação de qualidade do dado ainda não está nos resultados.',
+    outside: 'fora da faixa simulada',
+    strawOut: 'A umidade típica da palha às {h}h ({v}%) está fora da faixa simulada; o controle para em {lim}%.',
     dl: 'Baixar amostra de 20 máquinas, uma safra (CSV compactado, cerca de 4 MB)'
   } : {
     loading: 'Loading...', failed: 'Could not load the data. Reload the page to try again.',
@@ -62,6 +64,8 @@
     h5: ['Method', 'Careful ETL', 'Careless ETL', 'Difference'],
     say5: 'The same slice of the fleet went through the ETL twice: with the checks (duplicates, clock, units, gaps) and without them. The difference is how far badly handled data moves each estimate of the effect of going from 70% to 90% of capacity, in plugs per 100 hours.',
     qNone: 'The data-quality comparison is not in the results yet.',
+    outside: 'outside the simulated range',
+    strawOut: 'The typical straw moisture at {h}h ({v}%) is outside the simulated range; the slider stops at {lim}%.',
     dl: 'Download a sample of 20 machines, one season (gzipped CSV, about 4 MB)'
   };
 
@@ -94,7 +98,9 @@
   function cabTab(D, pane) {
     var par = D.cab, g = par.grid;
     var st = { crop: 'soy', axial: 1, hour: 10, straw: 0, green: 0, u: 0.8, rpm: 0, concave: 0 };
-    function strawFor() { return K.clampToGrid(g, 'straw', par.crops[st.crop].straw_by_hour[par.hours.indexOf(st.hour)]); }
+    // The hour suggests a straw moisture; when it falls off the slider the slider stops at the edge and the page says so.
+    function strawFor() { st.strawRaw = par.crops[st.crop].straw_by_hour[par.hours.indexOf(st.hour)]; return K.clampToGrid(g, 'straw', st.strawRaw); }
+    function shown(x, s) { return (typeof x === 'number' && isFinite(x)) ? s : esc(T.outside); }
     st.straw = strawFor();
     var ctls = el('div', 'chf-ctls');
     var cropS = select([['soy', T.crops.soy], ['corn', T.crops.corn]], st.crop);
@@ -121,9 +127,12 @@
       labels.green.textContent = ' ' + nf(st.green, 2); labels.u.textContent = ' ' + nf(st.u, 2);
       labels.rpm.textContent = ' ' + (st.rpm > 0 ? '+' : '') + nf(st.rpm); labels.concave.textContent = ' ' + (st.concave > 0 ? '+' : '') + nf(st.concave);
       out.innerHTML = '';
-      out.appendChild(cards([[T.cards[0], pct(r.risk30, 1)], [T.cards[1], nf(r.pressure) + ' ' + T.units[1]],
-        [T.cards[2], nf(r.slip, 1) + ' ' + T.units[2]], [T.cards[3], nf(r.loss_sc_ha, 2) + ' ' + T.units[3]],
-        [T.cards[4], nf(r.area_ha_h, 1) + ' ' + T.units[4]], [T.cards[5], nf(r.speed, 1) + ' ' + T.units[5]]]));
+      out.appendChild(cards([[T.cards[0], shown(r.risk30, pct(r.risk30, 1))], [T.cards[1], shown(r.pressure, nf(r.pressure) + ' ' + T.units[1])],
+        [T.cards[2], shown(r.slip, nf(r.slip, 1) + ' ' + T.units[2])], [T.cards[3], shown(r.loss_sc_ha, nf(r.loss_sc_ha, 2) + ' ' + T.units[3])],
+        [T.cards[4], shown(r.area_ha_h, nf(r.area_ha_h, 1) + ' ' + T.units[4])], [T.cards[5], shown(r.speed, nf(r.speed, 1) + ' ' + T.units[5])]]));
+      var raw = st.strawRaw;
+      if (raw !== null && (typeof raw !== 'number' || !isFinite(raw) || raw < g.straw[0] || raw > g.straw[1]))
+        out.appendChild(el('p', 'chf-note', esc(fill(T.strawOut, { h: nf(st.hour), v: nf(raw, 1), lim: nf(st.straw, 1) }))));
       if (!ch) return;
       var xs = []; for (var u = g.u[0]; u <= g.u[1] + 1e-9; u += 0.02) xs.push(Number(u.toFixed(2)));
       ch.data.datasets = [
@@ -135,7 +144,7 @@
     cropS.onchange = function () { st.crop = cropS.value; st.straw = strawFor(); strawR.value = st.straw; draw(); };
     archS.onchange = function () { st.axial = Number(archS.value); draw(); };
     hourR.oninput = function () { st.hour = K.clampToGrid(g, 'hour', Number(hourR.value)); st.straw = strawFor(); strawR.value = st.straw; draw(); };
-    strawR.oninput = function () { st.straw = K.clampToGrid(g, 'straw', Number(strawR.value)); draw(); };
+    strawR.oninput = function () { st.straw = K.clampToGrid(g, 'straw', Number(strawR.value)); st.strawRaw = null; draw(); };
     greenR.oninput = function () { st.green = K.clampToGrid(g, 'green', Number(greenR.value)); draw(); };
     uR.oninput = function () { st.u = K.clampToGrid(g, 'u', Number(uR.value)); draw(); };
     rpmR.oninput = function () { st.rpm = K.clampToGrid(g, 'rpm_dev', Number(rpmR.value)); draw(); };

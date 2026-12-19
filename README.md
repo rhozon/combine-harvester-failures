@@ -21,11 +21,11 @@ them how hard to feed. This repository measures both questions against the same 
 
 ## The world
 
-- 400 combines over 3 soybean and corn seasons in four municipalities: Sorriso (MT),
+- 400 combines over three soybean and corn seasons in four municipalities: Sorriso (MT),
   Rio Verde (GO), Cascavel (PR) and Cruz Alta (RS), in 10-minute windows of operation.
 - **Real:** daily weather at each municipal seat (NASA POWER) and the harvest windows of each crop and
   state (CONAB); see `public/SOURCES.md`.
-- **Synthetic:** machines (axial and tangential rotors, 4 power classes), operators, farm groups,
+- **Synthetic:** machines (axial and tangential rotors, four power classes), operators, farm groups,
   fields, crop state (straw moisture, green stem, yield), sensors, wear, the six failure modes and
   plugging. Every parameter and its anchor is in `ASSUMPTIONS.md`.
 - **The traps** a real fleet has and a naive analysis misses: the rain forecast makes operators
@@ -54,7 +54,7 @@ on its code, configuration and weather were fixed by hash at the tag `world-v1`,
 
 ## Signal: what warns of a plug
 
-Prediction methods were trained on 280 machines over 2 seasons and scored on
+Prediction methods were trained on 280 machines over two seasons and scored on
 120 other machines in the last season (1,595 plugs in 330,276 windows).
 
 | Method | AUC, plug in the next 30 minutes | Calibration slope |
@@ -134,6 +134,12 @@ away.
 | e, plugging by threshold, not a smooth curve | -1.51 (0%) | -0.08 (76%) | +0.58 (14%) | -0.17 (55%) | +0.69 (10%) |
 | f, 40 machines | -1.07 (0%) | -0.25 (64%) | -0.07 (90%) | -0.11 (70%) | -0.04 (95%) |
 
+One fleet against many: the single fleet's C2 has a bias of -0.47; over the 50 base-case fleets
+of 100 machines its bias averages -0.28 (0.03), with a spread of
+0.13 for one fleet. Scenario f (40 machines) averages -0.25, so the Monte Carlo
+does not show the bias growing with the fleet; the gap is one draw or a change between 100 and
+400 machines that the study did not run.
+
 **A full pre-season review against a partial one** (truth -0.39 hours stopped per 100 hours):
 the target-trial emulation C8 gives -0.62 (-0.97 to -0.26); a shortage of technicians at the
 dealer as an instrument (C9) gives -0.62 (-1.36 to +0.12); the distance to the dealer,
@@ -188,6 +194,11 @@ standard error 0.59, so within the noise of one slice); C4: +0.01; C5: -0.31. C4
   dealer group; the C9 intervals are narrower than they should be.
 - The data-quality slice has no recorded feed target: both pipelines rebuild it from speed, header width and
   yield.
+- Three shortcuts in the generator stay; removing any changes code the hashes cover and means rerunning the truth
+  and the Monte Carlo. The decision rules read the straw moisture expected at 10 h; the learned rule is trained on
+  area minus hours stopped, without grain loss, which the log does not record (its value in the truth includes the
+  loss). Failures inside a telemetry gap fall outside every window, so C8 and C9 do not count them.
+  `World.observed()` keeps each repair's exact downtime, as a complete service record would.
 
 ## What the truth holds
 
@@ -232,7 +243,7 @@ python -m scripts.export_app                           # app/data.json and the C
 
 ## Tests
 
-133 tests (`pytest`); the 3 slow ones run with `pytest -m slow`.
+158 tests (`pytest`); the 4 slow ones run with `pytest -m slow`.
 
 ## License
 
